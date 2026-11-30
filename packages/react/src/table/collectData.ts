@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { formatCellValue, getDefaultFormatter } from "@ys-knife-crud/core";
+import { formatCellValue } from "@ys-knife-crud/core";
 import type {
   CollectOpenOptions,
   CollectorFunc,
@@ -109,11 +109,10 @@ export function useCollectData(options: UseCollectDataOptions): UseCollectDataRe
   /** 本次收集是否按 Column.formatter 格式化结果（openCollectDialog({format}) 控制，默认 true） */
   const formatValues = useRef(true);
 
-  /** 格式化收集结果：保留原行全部字段，仅覆盖声明了 formatter 的列；
-   *  注册了全局默认 formatter 时，未声明列 formatter 的列也一并转换；format=false 时原样返回 */
+  /** 格式化收集结果：保留原行全部字段，仅覆盖声明了 formatter 的列；format=false 时原样返回 */
   const formatRows = useCallback((rows: Record<string, unknown>[]): Record<string, unknown>[] => {
     if (!formatValues.current) return rows;
-    const cols = optionsRef.current.columns.filter((c) => c.formatter || getDefaultFormatter(c));
+    const cols = optionsRef.current.columns.filter((c) => c.formatter);
     if (cols.length === 0) return rows;
     return rows.map((row) => {
       const out = { ...row };
