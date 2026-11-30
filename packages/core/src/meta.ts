@@ -1,3 +1,6 @@
+/** 列内容对齐方式：与 antd / element-plus 的 align 取值一致 */
+export type ColumnAlign = "left" | "center" | "right";
+
 export interface Column {
   /** 唯一必填：行数据的取值路径，也是自定义配置/导出寻址的 key */
   propertyPath: string;
@@ -13,6 +16,21 @@ export interface Column {
   displayOrder?: number;
   dataSource?: unknown | null;
   queryFilter?: unknown | null;
+  /**
+   * 可选。单元格与列头的水平对齐方式；缺省交给 UI 层默认值（左对齐）。
+   * 仅作用于表格视图，导出不受影响。
+   */
+  align?: ColumnAlign | null;
+  /**
+   * 可选。单位（如 "元"、"kg"）。有值时列头显示为「显示名(单位)」，
+   * 导出 Excel 的表头同样拼接；列设置对话框、卡片/列表视图仍用原始 displayName。
+   */
+  unit?: string | null;
+  /**
+   * 可选。业务自定义标签字典，库内不消费，仅供调用方按 key 读取
+   * （如 { sensitive: true, format: "money" }）。
+   */
+  tags?: Record<string, string | number | boolean> | null;
   /**
    * 可选。自定义单元格渲染：存在时优先于 formatter 与默认的「按 propertyPath 取值显示」。
    * 返回字符串按文本渲染，返回 VNode 按节点渲染（由 UI 层呈现）。
@@ -80,6 +98,15 @@ export function formatCellValue(column: Column, row: unknown): unknown {
   const record = row as Record<string, unknown>;
   const value = record[column.propertyPath] ?? null;
   return column.formatter ? column.formatter(row, value, column) : value;
+}
+
+/**
+ * 列头文本：displayName（缺省回落 propertyPath）；声明了 unit 时拼成「显示名(单位)」。
+ * 表格列头与导出 Excel 表头共用，避免两处规则漂移。
+ */
+export function formatColumnHeader(column: Column): string {
+  const title = column.displayName ?? column.propertyPath;
+  return column.unit ? `${title}(${column.unit})` : title;
 }
 
 /** Meta 补丁：接收当前 Meta，返回加工后的 Meta（纯函数，不应修改入参） */

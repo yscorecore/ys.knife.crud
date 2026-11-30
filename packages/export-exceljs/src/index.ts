@@ -1,4 +1,5 @@
 import ExcelJS from "exceljs";
+import { formatColumnHeader } from "@ys-knife-crud/core";
 import type { Column, ExportApi, ExportApiFunc } from "@ys-knife-crud/core";
 
 /**
@@ -50,10 +51,12 @@ class ExcelJsExportApi implements ExportApi {
       }
       usedNames.add(name);
       const sheet = this.workbook.addWorksheet(name);
+      // 表头文本与表格列头同源：displayName，声明 unit 时拼成「显示名(单位)」
+      const headers = columns.map((c) => formatColumnHeader(c));
       sheet.columns = columns.map((c, i) => ({
-        width: this.options.columnWidths?.[key]?.[i] ?? Math.max(10, (c.displayName?.length ?? 0) * 2),
+        width: this.options.columnWidths?.[key]?.[i] ?? Math.max(10, (headers[i]?.length ?? 0) * 2),
       }));
-      sheet.addRow(columns.map((c) => c.displayName));
+      sheet.addRow(headers);
       this.sheets.set(key, sheet);
     }
     return Promise.resolve();

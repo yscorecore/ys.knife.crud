@@ -23,7 +23,7 @@ import type {
   TableProps as CoreTableProps,
   ViewMode,
 } from "@ys-knife-crud/core";
-import { formatCellValue } from "@ys-knife-crud/core";
+import { formatCellValue, formatColumnHeader } from "@ys-knife-crud/core";
 import {
   isEnabled,
   useCustomConfig,
@@ -676,8 +676,9 @@ export const YsTable = forwardRef<TableApi, YsTableProps>(function YsTable(props
     return {
       key: col.propertyPath,
       dataIndex: col.propertyPath,
-      title: col.displayName ?? col.propertyPath,
+      title: formatColumnHeader(col),
       width,
+      align: col.align ?? undefined,
       ellipsis: true,
       render: col.render || col.formatter
         ? (value: unknown, record: RowRecord) => {

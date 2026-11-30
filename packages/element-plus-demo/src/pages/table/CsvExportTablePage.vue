@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref } from "vue";
 import type { Column, ExportApi, ExportApiFunc, TableApi } from "@ys-knife-crud/core";
-import { constData } from "@ys-knife-crud/core";
+import { constData, formatColumnHeader } from "@ys-knife-crud/core";
 import { YsTable } from "@ys-knife-crud/element-plus";
 import DemoPageLayout from "../shared/DemoPageLayout.vue";
 import { manyRows, metaFun } from "../shared/demoData";
@@ -57,7 +57,7 @@ class CsvExportApi implements ExportApi {
     const escape = (cell: unknown): string => `"${String(cell ?? "").replace(/"/g, '""')}"`;
     const lines: string[] = [];
     for (const { columns, rows } of this.sheets.values()) {
-      lines.push(columns.map((c) => escape(c.displayName ?? c.propertyPath)).join(","));
+      lines.push(columns.map((c) => escape(formatColumnHeader(c))).join(","));
       for (const row of rows) lines.push(row.map(escape).join(","));
     }
     // \ufeff BOM：让 Excel 按 UTF-8 识别，中文表头不乱码

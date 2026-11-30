@@ -1,4 +1,4 @@
-import type { Column } from "./meta";
+import { formatColumnHeader, type Column } from "./meta";
 
 /**
  * ExportApi 是「导出实现」的抽象契约：Table 等组件只经此接口写文件，
@@ -13,7 +13,8 @@ export interface ExportApi {
     /**
      * 声明本次导出的全部 sheet 并写入各自表头。
      * key 为 sheet 标识（后续 renderRows 用同一个 key 寻址），
-     * value 为该 sheet 的列定义（表头文本取 Column.displayName）。
+     * value 为该 sheet 的列定义；表头文本经 formatColumnHeader 生成
+     * （displayName，声明了 unit 时拼成「显示名(单位)」）。
      */
     renderHeader(sheets: Record<string, Column[]>): Promise<void>
     /**
@@ -53,7 +54,7 @@ class ConsoleExportApi implements ExportApi {
         this.ensureActive()
         for (const [key, columns] of Object.entries(sheets)) {
             this.sheets.set(key, [])
-            console.log(`[${this.name}] renderHeader sheet="${key}" columns=[${columns.map((c) => c.displayName).join(", ")}]`)
+            console.log(`[${this.name}] renderHeader sheet="${key}" columns=[${columns.map((c) => formatColumnHeader(c)).join(", ")}]`)
         }
     }
 
