@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import type { FunctionNode, MainPanelProps } from "@ys-knife-crud/core";
+import { useLatest } from "../useLatest";
 
 /**
  * 分组节点判断：children 非空。纯函数。
@@ -67,15 +68,15 @@ export interface UseMainPanelNodesResult {
 }
 
 /**
- * 主面板功能树加载逻辑：nodesFunc 变化时自动重新加载。
+ * 主面板功能树加载逻辑：挂载时加载一次（nodesFunc 始终经 ref 取最新值）。
+ * nodesFunc 换引用不会重新加载——需要更新请调用 loadNodes() 或换 key。
  */
 export function useMainPanelNodes(
   props: Pick<MainPanelProps, "nodesFunc">,
 ): UseMainPanelNodesResult {
   const [nodes, setNodes] = useState<FunctionNode[]>([]);
   const [menuLoading, setMenuLoading] = useState(false);
-  const nodesFuncRef = useRef(props.nodesFunc);
-  nodesFuncRef.current = props.nodesFunc;
+  const nodesFuncRef = useLatest(props.nodesFunc);
 
   const loadNodes = useCallback(async (): Promise<void> => {
     setMenuLoading(true);
@@ -88,7 +89,7 @@ export function useMainPanelNodes(
 
   useEffect(() => {
     void loadNodes();
-  }, [props.nodesFunc, loadNodes]);
+  }, [loadNodes]);
 
   return { nodes, menuLoading, loadNodes };
 }

@@ -109,9 +109,11 @@ const emit = defineEmits<{
 
 /* ---------------- 默认状态（useDefault） ----------------
  * useDefault 内聚与 innerPageSize 无关的部分：meta/paged/rows/两类 loading/
- * currentPage/total/totalKnown/loadMeta + metaFun 变化监听。依赖 innerPageSize 的
- * loadData/showPagination + pageSize/dataFun 变化监听留在本组件——innerPageSize
- * 是视图层解析（列设置对话框 defaultPageSize ?? props.pageSize），不耦合到 agnostic composable。 */
+ * currentPage/total/totalKnown/loadMeta。依赖 innerPageSize 的 loadData/showPagination
+ * 留在本组件——innerPageSize 是视图层解析（列设置对话框 defaultPageSize ?? props.pageSize），
+ * 不耦合到 agnostic composable。
+ * 函数型 prop（dataFun / metaFun / rowActionsFunc / loadCustomConfigFun）只在调用处读取
+ * props（Vue 中始终是最新值），换引用不会触发重载——需要时显式调 reload()。 */
 const {
   meta,
   paged,
@@ -151,7 +153,7 @@ const {
  * - 修复视图切换往返后操作列消失——RowActionsColumn 在 v-if 内会被卸载重建，
  *   若 actions 归它所有，重建后初始为空且不会重新加载；
  * - 卡片视图的右键菜单与表格视图的操作列共用同一份 actions。
- * 经 getter 合成 props，使 composable 内 watch(() => props.rowActionsFunc) 持续生效。
+ * 经 getter 合成 props：composable 内每次调用都读到最新的 rowActionsFunc。
  */
 const rowActionsProps = {
   get rowActionsFunc() {
@@ -300,15 +302,10 @@ function refresh(): void {
 }
 
 onMounted(reload);
-// metaFun 变化的监听已内聚在 useDefault 中
 // 外部 pageSize 变化：走与用户下拉切换同一路径——持久化为默认值、回第一页、重新加载
+// （dataFun / metaFun 换引用不重载：调用处始终读 props 最新值，需要时由父级调 reload() 或换 key）
 watch(() => props.pageSize, (size) => {
   onSizeChange(size);
-});
-// 数据源变化视为全新查询：回到第一页再加载
-watch(() => props.dataFun, () => {
-  currentPage.value = 1;
-  loadData();
 });
 
 /* ---------------- 展示形态（受控 / 非受控皆可） ---------------- */

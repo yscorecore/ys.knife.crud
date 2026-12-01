@@ -5,6 +5,9 @@
 // 组件库适配层（如 @ys-knife-crud/antd）只负责视图，
 // 业务逻辑（列配置、Excel 导出、行操作、行选择、主面板、导入、高级查询）全部下沉到本包。
 
+// ---------------- 通用 hooks ----------------
+export * from "./useLatest";
+
 // ---------------- 表格（table） ----------------
 export * from "./table/default";
 export * from "./table/rowActions";

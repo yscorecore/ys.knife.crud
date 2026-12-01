@@ -1,4 +1,4 @@
-import { ref, watch } from "vue";
+import { ref } from "vue";
 import type { Action, RowActionsProps } from "@ys-knife-crud/core";
 
 /**
@@ -48,8 +48,8 @@ export function useRowActions(
     }
   }
 
-  // 外部 rowActionsFunc 变化时重新加载
-  watch(() => props.rowActionsFunc, () => loadActions());
+  // rowActionsFunc 换引用不重载：调用处直接读 props，始终是最新函数；
+  // 需要重新取行操作时由调用方调 loadActions() 或 reload()。
 
   return {
     actions,

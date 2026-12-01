@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from "vue";
+import { ref } from "vue";
 import { constData } from "@ys-knife-crud/core";
 import { YsTable } from "@ys-knife-crud/element-plus";
 import DemoPageLayout from "../shared/DemoPageLayout.vue";
@@ -9,15 +9,14 @@ defineEmits<{
   (e: "back"): void;
 }>();
 
-/** 两份同结构数据源：切换绑定到 :data-fun 的函数实例，触发 Table 内部的 dataFun 监听 */
+/** 两份同结构数据源：切换时通过 key 让表格整体重建（dataFun 换引用本身不触发重载） */
 const normalRows = manyRows;
 const vipRows: UserRow[] = manyRows.map((row) => ({ ...row, name: `VIP·${row.name}` }));
 const normalDataFun = constData(normalRows);
 const vipDataFun = constData(vipRows);
 
-/** 数据源开关：computed 每次返回不同的函数实例 → props.dataFun 变化 → 表格回第一页重新加载 */
+/** 数据源开关：切换 key → 表格重建并加载新数据源 */
 const vipMode = ref(false);
-const currentDataFun = computed(() => (vipMode.value ? vipDataFun : normalDataFun));
 
 /** 外部 pageSize：变化绑定到 :page-size，触发 Table 的 props.pageSize 监听
  *  （走与用户下拉切换同一路径：写为默认值、回第一页、重新加载） */
@@ -27,7 +26,7 @@ const externalPageSize = ref(10);
 <template>
   <DemoPageLayout
     title="外部 prop 驱动（pageSize 变化 + 切换数据源）"
-    hint="父组件改 props.pageSize：与用户在下拉里切换同一路径——写为默认分页大小、回第一页、重新加载。父组件换 :data-fun：视为全新查询，回第一页重新加载（meta 不变，仅数据换）。用下面的控件从外部改 prop，观察表格反应；表格内自己的下拉/翻页行为不受影响。"
+    hint="父组件改 props.pageSize：与用户在下拉里切换同一路径——写为默认分页大小、回第一页、重新加载。父组件换 :data-fun 不会自动重载（函数型 prop 换引用只影响下次调用），换数据源请给表格加 key 强制重建，或调 reload()。用下面的控件从外部改 prop，观察表格反应；表格内自己的下拉/翻页行为不受影响。"
     @back="$emit('back')"
   >
     <template #toolbar>
@@ -42,6 +41,6 @@ const externalPageSize = ref(10);
       <el-switch v-model="vipMode" active-text="VIP 数据源" inactive-text="普通数据源" />
     </template>
 
-    <ys-table :meta-fun="metaFun" :data-fun="currentDataFun" :page-size="externalPageSize" />
+    <ys-table :key="vipMode ? 'vip' : 'normal'" :meta-fun="metaFun" :data-fun="vipMode ? vipDataFun : normalDataFun" :page-size="externalPageSize" />
   </DemoPageLayout>
 </template>

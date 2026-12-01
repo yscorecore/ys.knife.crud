@@ -57,7 +57,7 @@ export default function DataLoadedPage({ onBack }: DataLoadedPageProps) {
     return { events, dataFun: constData<LoadEvent>(events) };
   });
 
-  // 所有加载路径都会到这里：首载 / 翻页 / 切每页条数 / dataFun 变化 / reload()
+  // 所有加载路径都会到这里：首载 / 翻页 / 切每页条数 / reload()
   function onDataLoaded(paged: PagedList<unknown>): void {
     logSource.events.unshift({
       seq: ++seqRef.current,

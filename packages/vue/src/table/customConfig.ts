@@ -1,4 +1,4 @@
-import { computed, ref, watch, type Ref } from "vue";
+import { computed, ref, type Ref } from "vue";
 import type {
   Column,
   CustomColumnConfig,
@@ -37,7 +37,7 @@ export function useCustomConfig(
   /** 用户自定义配置（列的 visible/order/width，以及用户默认分页大小） */
   const customConfigs = ref<CustomConfig>({ columns: {} });
 
-  /** 自定义配置加载态：loadCustomConfigs 进行中为 true（含 watch 触发的内部调用） */
+  /** 自定义配置加载态：loadCustomConfigs 进行中为 true */
   const customConfigLoading = ref(false);
 
   /**
@@ -214,8 +214,8 @@ export function useCustomConfig(
 
   /* ---------------- 副作用 ---------------- */
 
-  // 外部 loadCustomConfigFun 变化时重新加载
-  watch(() => props.loadCustomConfigFun, () => loadCustomConfigs());
+  // loadCustomConfigFun 换引用不重载：调用处直接读 props，始终是最新函数；
+  // 需要重新取列配置时由调用方调 loadCustomConfigs() 或 reload()。
 
   /* ---------------- 暴露 ----------------
    * 字段（状态 + 派生）集中在前，函数集中在后，便于消费方按类别解构。 */

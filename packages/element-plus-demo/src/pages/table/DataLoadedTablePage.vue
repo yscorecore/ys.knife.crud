@@ -55,7 +55,7 @@ const logMetaFun = constMetaFunc(logMeta);
 const logDataFun = constData<LoadEvent>(events.value);
 const logTableRef = ref<TableApi | null>(null);
 
-// 所有加载路径都会到这里：首载 / 翻页 / 切每页条数 / dataFun 变化 / reload()
+// 所有加载路径都会到这里：首载 / 翻页 / 切每页条数 / reload()
 function onDataLoaded(paged: PagedList<unknown>): void {
   events.value.unshift({
     seq: ++seq,

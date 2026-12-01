@@ -1,11 +1,13 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import type { DefaultProps, Meta, PagedList } from "@ys-knife-crud/core";
+import { useLatest } from "../useLatest";
 
 /**
  * 表格的默认状态与数据加载逻辑：列元数据、分页数据、当前页行数据、
  * 两类加载态、当前页码，以及由 paged 派生的总条数、加载列元数据的动作。
  *
- * 与 Vue 版 useDefault 对应：仅注册一个副作用——metaFun 变化 → 重新加载 meta。
+ * 与 Vue 版 useDefault 对应：只在挂载时加载一次 meta（metaFun 始终经 ref 取最新值），
+ * metaFun 换引用不会重新加载——需要重载请调用 reload() 或给组件加 key 强制重建。
  * 数据加载（dataFun / 分页大小解析）由调用方组件负责。
  */
 export interface UseDefaultResult {
@@ -38,8 +40,7 @@ export function useDefault(props: DefaultProps): UseDefaultResult {
   const [dataLoading, setDataLoading] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
 
-  const metaFunRef = useRef(props.metaFun);
-  metaFunRef.current = props.metaFun;
+  const metaFunRef = useLatest(props.metaFun);
 
   const rows = useMemo(
     () => ((paged?.items ?? []) as Record<string, unknown>[]),
@@ -67,10 +68,10 @@ export function useDefault(props: DefaultProps): UseDefaultResult {
     }
   }, []);
 
-  // metaFun 变化 → 重新加载列元数据
+  // 仅挂载时加载一次列元数据；metaFun 换引用不重载（需要时由调用方 reload / 换 key）
   useEffect(() => {
     void loadMeta();
-  }, [props.metaFun, loadMeta]);
+  }, [loadMeta]);
 
   return {
     meta,

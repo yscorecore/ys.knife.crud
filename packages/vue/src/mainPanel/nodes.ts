@@ -1,4 +1,4 @@
-import { ref, watch } from "vue";
+import { ref } from "vue";
 import type { FunctionNode, MainPanelProps } from "@ys-knife-crud/core";
 
 /**
@@ -86,7 +86,7 @@ export function useMainPanelNodes(props: Pick<MainPanelProps, "nodesFunc">) {
   /** 功能树数据（nodesFunc 加载结果） */
   const nodes = ref<FunctionNode[]>([]);
 
-  /** 功能树加载态：loadNodes 进行中为 true（含 watch 触发的内部调用） */
+  /** 功能树加载态：loadNodes 进行中为 true */
   const menuLoading = ref(false);
 
   /** 加载功能树；进行中置 menuLoading */
@@ -99,10 +99,8 @@ export function useMainPanelNodes(props: Pick<MainPanelProps, "nodesFunc">) {
     }
   }
 
-  // 外部 nodesFunc 变化时重新加载功能树（已打开选项卡由调用方保留）
-  watch(() => props.nodesFunc, () => {
-    void loadNodes();
-  });
+  // nodesFunc 换引用不重载：调用处直接读 props，始终是最新函数；
+  // 需要重新取功能树时由调用方调 loadNodes()。
 
   return {
     nodes,

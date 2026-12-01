@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import type { Action, RowActionsProps } from "@ys-knife-crud/core";
+import { useLatest } from "../useLatest";
 
 /**
  * 该行可见的操作（action.show 缺省视为可见）。
@@ -28,14 +29,14 @@ export interface UseRowActionsResult {
 }
 
 /**
- * 行操作（Action）逻辑：加载行操作列表；rowActionsFunc 变化时自动重新加载。
+ * 行操作（Action）逻辑：挂载时加载一次行操作列表（rowActionsFunc 始终经 ref 取最新值）。
+ * rowActionsFunc 换引用不会重新加载——需要更新请调用 reload() 或换 key。
  */
 export function useRowActions(props: RowActionsProps): UseRowActionsResult {
   const [actions, setActions] = useState<Action<unknown>[]>([]);
   const [actionsLoading, setActionsLoading] = useState(false);
 
-  const funcRef = useRef(props.rowActionsFunc);
-  funcRef.current = props.rowActionsFunc;
+  const funcRef = useLatest(props.rowActionsFunc);
 
   const loadActions = useCallback(async (signal?: AbortSignal): Promise<void> => {
     const func = funcRef.current;
@@ -53,7 +54,7 @@ export function useRowActions(props: RowActionsProps): UseRowActionsResult {
 
   useEffect(() => {
     void loadActions();
-  }, [props.rowActionsFunc, loadActions]);
+  }, [loadActions]);
 
   return { actions, actionsLoading, loadActions };
 }

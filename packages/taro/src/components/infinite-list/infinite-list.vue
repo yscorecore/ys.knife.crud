@@ -229,8 +229,8 @@ onMounted(() => {
   if (props.immediate) void loadPage(false);
 });
 
-// 数据源变化视为全新查询：重置为第一页重新加载
-watch(() => props.dataFun, () => reload());
+// dataFun 换引用不重载：加载处直接读 props 最新值；
+// 需要换数据源时由父级调 reload()，或给组件换 key 强制重建。
 
 /* ---------------- 暴露 API（供父组件经 ref 调用） ---------------- */
 

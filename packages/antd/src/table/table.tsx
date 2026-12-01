@@ -320,6 +320,8 @@ export const YsTable = forwardRef<TableApi, YsTableProps>(function YsTable(props
   }, []);
 
   /* ---------------- 数据加载与分页 ---------------- */
+  // 函数型 prop 一律「每帧同步到 ref + 调用走 ref.current」：
+  // 消费方换函数引用不会触发重载（需要时由消费方调 reload() 或给组件换 key）。
   const dataFunRef = useRef(props.dataFun);
   dataFunRef.current = props.dataFun;
   const pageSizeRef = useRef(pageSize);
@@ -413,16 +415,6 @@ export const YsTable = forwardRef<TableApi, YsTableProps>(function YsTable(props
     prevPageSizeRef.current = pageSize;
     onSizeChange(pageSize);
   }, [pageSize, onSizeChange]);
-
-  /** 数据源变化视为全新查询：回到第一页再加载 */
-  const prevDataFunRef = useRef(props.dataFun);
-  useEffect(() => {
-    if (prevDataFunRef.current === props.dataFun) return;
-    prevDataFunRef.current = props.dataFun;
-    currentPageRef.current = 1;
-    setCurrentPage(1);
-    void loadData({ page: 1 });
-  }, [props.dataFun, loadData, setCurrentPage]);
 
   /**
    * 重新加载：metaFun / 行操作 / 列自定义配置 三者并行加载，

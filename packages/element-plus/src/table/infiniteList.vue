@@ -276,11 +276,8 @@ onMounted(() => {
 
 onBeforeUnmount(teardownObserver);
 
-// 数据源变化视为全新查询：重置为第一页重新加载
-watch(() => props.dataFun, () => reload());
-
-// 元数据源变化时重新加载 meta（影响导出列与表名）
-watch(() => props.metaFun, () => void loadMeta());
+// dataFun / metaFun 换引用不重载：加载处直接读 props 最新值；
+// 需要换数据源时由父级调 reload()，或给组件换 key 强制重建。
 
 // threshold 变化时重建 observer（rootMargin 依赖它）
 watch(() => props.threshold, () => {

@@ -197,9 +197,11 @@ export function useCustomConfig(
     setConfigDialogVisible(false);
   }, [draftColumns, defaultPageSize]);
 
+  // 仅挂载时加载一次列配置（loadCustomConfigFun 始终经 propsRef 取最新值）；
+  // 换函数引用不重载——需要时由调用方 reload / 换 key
   useEffect(() => {
     void loadCustomConfigs();
-  }, [props.loadCustomConfigFun, loadCustomConfigs]);
+  }, [loadCustomConfigs]);
 
   return {
     customConfigs,

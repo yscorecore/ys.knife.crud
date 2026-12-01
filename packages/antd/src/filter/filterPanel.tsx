@@ -7,6 +7,7 @@ import {
 } from "react";
 import type { ReactNode } from "react";
 import { Button, Modal, Tag, Tooltip, message } from "antd";
+import { useLatest } from "@ys-knife-crud/react";
 import {
   // con / filter / FilterInfo 等必须与 core 取自同一份 ys.knife.query.js：
   // antd 产物曾把该库打成副本，混用两份实例会让 Constant 的 instanceof 判定失败，
@@ -265,9 +266,12 @@ export const YsFilterPanel = forwardRef<FilterPanelHandle, FilterPanelProps>(
     );
 
     /* ---------------- 快速查询：加载 / 保存 / 删除 ---------------- */
+    /** 最新 props 快照：异步与挂载期回调读取，避免闭包停留在首次渲染的函数 */
+    const latestProps = useLatest(props);
+
     const commitQuickQueries = (queries: SavedQuery[]): void => {
       setInternalQuickQueries(queries);
-      props.onUpdateQuickQueries?.(queries);
+      latestProps.current.onUpdateQuickQueries?.(queries);
     };
 
     /**
@@ -276,9 +280,10 @@ export const YsFilterPanel = forwardRef<FilterPanelHandle, FilterPanelProps>(
      */
     const onSavedQueriesUpdate = async (queries: SavedQuery[]): Promise<void> => {
       let next = queries;
-      if (props.saveQuickQueryFun) {
+      const save = latestProps.current.saveQuickQueryFun;
+      if (save) {
         try {
-          const saved = await props.saveQuickQueryFun(queries);
+          const saved = await save(queries);
           // 返回值若是列表则替换（如后端回写真实 id）；失败仍保留本地列表
           if (Array.isArray(saved)) next = saved;
         } catch {
@@ -289,11 +294,13 @@ export const YsFilterPanel = forwardRef<FilterPanelHandle, FilterPanelProps>(
     };
 
     // 挂载时自动加载已存查询；回填只接收条件对象（group），FilterInfo 点击标签时现算。
+    // 经 latestProps.current 取最新函数（避免拿到首次渲染的旧值）；
+    // loadQuickQueryFun 换引用不触发重载——需要时请给组件换 key 强制重建。
     useEffect(() => {
-      if (!props.loadQuickQueryFun) return;
+      const load = latestProps.current.loadQuickQueryFun;
+      if (!load) return;
       let cancelled = false;
-      props
-        .loadQuickQueryFun()
+      load()
         .then((loaded) => {
           if (cancelled) return;
           commitQuickQueries(loaded);

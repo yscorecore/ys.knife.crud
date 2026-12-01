@@ -1,4 +1,4 @@
-import { computed, ref, watch } from "vue";
+import { computed, ref } from "vue";
 import type {
   DefaultProps,
   Meta,
@@ -15,7 +15,8 @@ import type {
  * element-plus 适配层中是「列设置对话框保存的默认值 ?? props.pageSize」），
  * 留在调用方组件中，避免本 composable 耦合视图层的分页大小解析策略。
  *
- * 本 composable 只注册一个监听：props.metaFun 变化 → 重新加载 meta。
+ * 本 composable 不注册任何监听：meta 由调用方组件在挂载（或 reload）时主动加载。
+ * metaFun 换引用不会自动重新加载——需要时由调用方 reload / 换 key。
  *
  * @param props  含 metaFun（对齐 core 的 DefaultProps；其余成员本 composable 不直接消费）
  */
@@ -71,8 +72,8 @@ export function useDefault(props: DefaultProps) {
     }
   }
 
-  // metaFun 变化 → 重新加载列元数据
-  watch(() => props.metaFun, () => loadMeta());
+  // metaFun 换引用不重载：调用处直接读 props.metaFun，始终是最新函数；
+  // 需要重新取列定义时由调用方调 loadMeta() 或 reload()。
 
   return {
     meta,

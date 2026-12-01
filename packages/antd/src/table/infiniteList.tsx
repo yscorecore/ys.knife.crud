@@ -295,26 +295,10 @@ export const YsInfiniteList = forwardRef<YsInfiniteListApi, YsInfiniteListProps>
       void loadMeta();
       if (immediate) void loadPage(false);
       // 仅挂载时首载；immediate 只取初始值（与 Vue 版一致）
+      // dataFun / metaFun 换引用不触发重载：调用处始终读 ref.current 取最新函数，
+      // 需要换数据源请经 ref 调 reload()，或给组件换 key 强制重建。
       // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
-
-    // 数据源变化视为全新查询：重置为第一页重新加载
-    const prevDataFun = useRef(props.dataFun);
-    useEffect(() => {
-      if (prevDataFun.current !== props.dataFun) {
-        prevDataFun.current = props.dataFun;
-        reload();
-      }
-    }, [props.dataFun, reload]);
-
-    // 元数据源变化时重新加载 meta（影响导出列与表名）
-    const prevMetaFun = useRef(props.metaFun);
-    useEffect(() => {
-      if (prevMetaFun.current !== props.metaFun) {
-        prevMetaFun.current = props.metaFun;
-        void loadMeta();
-      }
-    }, [props.metaFun, loadMeta]);
 
     /* ---------------- 导出 Excel（复用 useExportExcel） ---------------- */
 
