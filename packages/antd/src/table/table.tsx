@@ -673,12 +673,13 @@ export const YsTable = forwardRef<TableApi, YsTableProps>(function YsTable(props
   const antdColumns: ColumnType<RowRecord>[] = columns.map((col) => {
     const width =
       dragWidth?.propertyPath === col.propertyPath ? dragWidth.width : parseColumnWidth(col.width);
+    // 捕获到 const 以便在 onCell 闭包里保留非空收窄
+    const align = col.align;
     return {
       key: col.propertyPath,
       dataIndex: col.propertyPath,
       title: formatColumnHeader(col),
       width,
-      align: col.align ?? undefined,
       ellipsis: true,
       render: col.render || col.formatter
         ? (value: unknown, record: RowRecord) => {
@@ -686,8 +687,13 @@ export const YsTable = forwardRef<TableApi, YsTableProps>(function YsTable(props
             return renderCell(col.render ? col.render(record, value, formatted, col) : formatted);
           }
         : (value: unknown) => renderCell(value),
+      // col.align 只作用于数据单元格：rc-table 的 column.align 会同时作用表头，
+      // 且其内联样式优先级高于 onHeaderCell 的 style（无法覆盖），故不传 column.align
+      onCell: align ? () => ({ style: { textAlign: align } }) : undefined,
       onHeaderCell: () => ({
         className: `yk-table__col-header${currentColumnResizable ? " yk-table__col-header--resizable" : ""}`,
+        // 列头不跟随 col.align，始终居中
+        style: { textAlign: "center" },
         ...(currentColumnResizable
           ? {
               onMouseDown: (event: ReactMouseEvent<HTMLTableCellElement>) => {

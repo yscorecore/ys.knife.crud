@@ -627,8 +627,8 @@ const tableApi: TableApi = {
                resizable 跟随列宽拖动开关（el-table-column 默认 true，需显式透传才能关）。
                未配置宽度的列给 min-width：列多到放不下时由 el-table 自己算出总宽并出横向滚动条 -->
           <el-table-column v-for="col in columns" :key="col.propertyPath" :prop="col.propertyPath"
-            :label="formatColumnHeader(col)" :align="col.align ?? undefined" :width="col.width"
-            :min-width="col.width ? undefined : DEFAULT_COLUMN_WIDTH"
+            :label="formatColumnHeader(col)" :align="col.align ?? undefined" header-align="center"
+            :width="col.width" :min-width="col.width ? undefined : DEFAULT_COLUMN_WIDTH"
             :resizable="currentColumnResizable" show-overflow-tooltip>
             <template v-if="col.render || col.formatter" #default="{ row }">
               <component :is="() => cellContent(col, row)" />

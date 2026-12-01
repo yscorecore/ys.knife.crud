@@ -17,8 +17,9 @@ export interface Column {
   dataSource?: unknown | null;
   queryFilter?: unknown | null;
   /**
-   * 可选。单元格与列头的水平对齐方式；缺省交给 UI 层默认值（左对齐）。
-   * 仅作用于表格视图，导出不受影响。
+   * 可选。数据单元格的水平对齐方式；缺省交给 UI 层默认值（左对齐）。
+   * 仅作用于表格视图的数据单元格——列头不跟随 align，两端（antd / element-plus）始终居中；
+   * 导出不受影响。
    */
   align?: ColumnAlign | null;
   /**
