@@ -31,7 +31,7 @@ export {
   con,
 } from "ys.knife.query.js";
 
-export type { PageReq, PagedList,PageFunc } from "ys.knife.query.js";
+export type { PageReq, PagedList, PageFunc } from "ys.knife.query.js";
 
 // --- 本地 framework-agnostic 类型与工具 ---
 // meta.ts 混合导出（constMetaFunc 是值，Column/Meta/MetaFunc 是类型）→ 用 export *
@@ -43,10 +43,10 @@ export type * from "./table";
 export type * from "./mainPanel";
 // filter.ts：单字段与面板级查询条件契约（FilterItemApi/FilterPanelApi 等）
 export type * from "./filter";
-// page.ts 混合：constData/emptyData/listData 是值（用 export），ListFunc 是纯类型（用 export type）。
+// page.ts 混合：constData/emptyData/filteredData/listData/pageData 是值（用 export），ListFunc/LoadDataFunc/LoadDataReq 是纯类型。
 // 分页契约 PageFunc/PageReq 已在上方直接从 ys.knife.query.js re-export，这里不再重复导出以免冲突。
-export { constData, emptyData, listData } from "./page";
-export type { ListFunc } from "./page";
+export { constData, emptyData, filteredData, listData, pageData } from "./page";
+export type { ListFunc, LoadDataFunc, LoadDataReq } from "./page";
 // action.ts 混合导出（constActions/emptyActions 是值，Action/RowActionsFunc 是类型）→ 用 export *
 export * from "./action";
 // customConfig.ts 混合导出（constConfig/emptyConfig/mergeConfigs/localStorage 助手是值，

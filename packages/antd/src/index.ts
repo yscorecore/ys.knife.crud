@@ -52,7 +52,6 @@ export {
 // ---------------- 组件 props / 暴露 API 类型 ----------------
 export type { YsTableProps, YsSelectionBarContext } from "./table/table";
 export type { YsTablePageProps, YsTablePageApi } from "./tablepage/tablePage";
-export type { TablePageDataFun } from "./tablepage/tablePageTypes";
 export type { YsInfiniteListProps, YsInfiniteListApi } from "./table/infiniteList";
 export type { YsCommandBarProps } from "./commandBar/commandBar";
 export type { YsTableActionMenuButtonProps } from "./commandBar/tableActionMenuButton";

@@ -1,9 +1,9 @@
 import { useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { Button } from "antd";
-import { Operator } from "@ys-knife-crud/core";
+import { Operator, type LoadDataFunc } from "@ys-knife-crud/core";
 import { YsTablePage, YsTextFilterItem } from "@ys-knife-crud/antd";
-import type { TablePageDataFun, YsTablePageApi } from "@ys-knife-crud/antd";
+import type { YsTablePageApi } from "@ys-knife-crud/antd";
 import { delayedPagedData, manyRows, metaFun } from "../../shared/demoData";
 
 interface PageProps {
@@ -35,12 +35,13 @@ function extractContains(text: string): string {
 }
 
 /**
- * 增强签名 dataFun：(req, filter, signal) => Promise<PagedList>。
- * YsTablePage 自动把 filterPanel 的查询条件注入 filter 参数，搜索/重置时回到第 1 页重载。
+ * 增强签名 dataFun：(req, signal) => Promise<PagedList>，当前查询条件在 req.filterObj。
+ * YsTablePage 自动把 filterPanel 的查询条件注入 filterObj，搜索/重置时回到第 1 页重载。
  * 这里按 name contains 过滤 manyRows，并用 delayedPagedData 模拟网络延迟。
  */
-const dataFun: TablePageDataFun = (req, filter, signal) => {
-  const rows = filter.isEmpty()
+const dataFun: LoadDataFunc = (req, signal) => {
+  const filter = req.filterObj;
+  const rows = !filter || filter.isEmpty()
     ? manyRows
     : manyRows.filter((row) => row.name.includes(extractContains(filter.toString())));
   return delayedPagedData(rows, 300, true)(req, signal);

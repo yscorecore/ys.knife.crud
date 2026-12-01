@@ -83,9 +83,6 @@ export type YsInfiniteListProps = InstanceType<typeof YsInfiniteList>["$props"];
 // 高级查询面板的已存查询预设类型（v-model:quick-queries / v-model:saved-queries 用）
 export type { SavedQuery } from "./advancedFilter/advancedFilterContext";
 
-// YsTablePage 的增强 dataFun 签名：(req, filter, signal) => Promise<PagedList>
-export type { TablePageDataFun } from "./tablepage/tablePageTypes";
-
 /**
  * Vue 插件：app.use(YsCrudElementPlus) 全局注册后，模板里可直接写
  * <ys-table> / <ys-main-panel> / <ys-filter-panel> / <ys-text-filter-item> /

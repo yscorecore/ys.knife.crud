@@ -1,10 +1,6 @@
 <script setup lang="ts">
-import { constData, Operator } from "@ys-knife-crud/core";
-import {
-  type TablePageDataFun,
-  YsTablePage,
-  YsTextFilterItem,
-} from "@ys-knife-crud/element-plus";
+import { constData, Operator, type LoadDataFunc } from "@ys-knife-crud/core";
+import { YsTablePage, YsTextFilterItem } from "@ys-knife-crud/element-plus";
 import { manyRows, metaFun } from "../shared/demoData";
 
 /**
@@ -28,8 +24,9 @@ function extractContains(s: string): string {
   }
 }
 
-const dataFun: TablePageDataFun = (req, filter) => {
-  const rows = filter.isEmpty()
+const dataFun: LoadDataFunc = (req) => {
+  const filter = req.filterObj;
+  const rows = !filter || filter.isEmpty()
     ? manyRows
     : manyRows.filter((r) => r.name.includes(extractContains(filter.toString())));
   return constData(rows)(req);

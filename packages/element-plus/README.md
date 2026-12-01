@@ -55,40 +55,40 @@ A **three-in-one composition component**: `YsFilterPanel` + `YsCommandBar` + `Ys
 
 ### How the auto-wiring works
 
-`YsTablePage` holds the current `FilterInfo` internally. On `filterPanel @search` it updates that filter and calls `table.reload()` (back to page 1); on `@reset` it clears the filter and reloads. Your `dataFun` therefore receives the **current filter as a parameter** and never has to close over a reactive ref yourself.
+`YsTablePage` holds the current `FilterInfo` internally. On `filterPanel @search` it updates that filter and calls `table.reload()` (back to page 1); on `@reset` it clears the filter and reloads. Your `dataFun` therefore receives the **current filter on `req.filterObj`** and never has to close over a reactive ref yourself.
 
-This means `YsTablePage`'s `dataFun` uses an **augmented signature** (one extra `filter` arg) compared to core's `PageFunc`:
+This means `YsTablePage`'s `dataFun` uses an **augmented signature** (`LoadDataFunc`) compared to core's `PageFunc`: the request carries a structured `filterObj` instead of the serialized `filter` string.
 
 ```ts
-import type { TablePageDataFun } from "@ys-knife-crud/element-plus";
-// TablePageDataFun = (req, filter, signal?) => Promise<PagedList<unknown>>
+import type { LoadDataFunc } from "@ys-knife-crud/core";
+// LoadDataFunc = (req: { limit, offset?, filterObj? }, signal?) => Promise<PagedList<T>>
 
-const dataFun: TablePageDataFun = async (req, filter, signal) => {
-  // Hand `filter` to your backend, or evaluate it client-side.
-  // `req` is { limit, offset }; return a PagedList.
-  return await fetchPaged("/api/users", { ...req, filter }, signal);
+const dataFun: LoadDataFunc = async (req, signal) => {
+  // req.filterObj is the current FilterInfo: serialize it for the backend,
+  // or evaluate it client-side (isEmpty / toString).
+  return await fetchPaged("/api/users", { ...req, filter: req.filterObj?.toString() }, signal);
 };
 ```
 
-`YsTablePage` adapts this to the plain `PageFunc` that `YsTable` expects by binding its internal current filter. The adapted function is recomputed **only** when your `dataFun` reference changes (so pass a stable `const`, see notes below) — the filter is read at call time, and reloads are driven by the explicit `reload()` on search/reset.
+`YsTablePage` adapts this to the plain `PageFunc` that `YsTable` expects by injecting its internal current filter as `req.filterObj`. `LoadDataFunc` is an **enhancement, not a replacement** of `PageFunc` — `YsTable` / `YsInfiniteList` / export / collect all keep using `PageFunc`, and the rest of `req` (`orderBy`, `select`, …) is forwarded untouched, so your signature stays stable when those features land.
 
 ### Minimal example
 
 ```vue
 <script setup lang="ts">
-import { constData, Operator } from "@ys-knife-crud/core";
-import { YsTablePage, YsTextFilterItem, type TablePageDataFun } from "@ys-knife-crud/element-plus";
+import { constData, Operator, type LoadDataFunc } from "@ys-knife-crud/core";
+import { YsTablePage, YsTextFilterItem } from "@ys-knife-crud/element-plus";
 import { createExcelJsExportApiFunc } from "@ys-knife-crud/export-exceljs";
 import { metaFun, type UserRow } from "./meta";        // your MetaFunc
 import { allRows } from "./data";                       // your source rows
 
 const exportorFunc = createExcelJsExportApiFunc();
 
-// Augmented dataFun: filter comes in as a FilterInfo. Here we evaluate a single
-// "name contains X" condition client-side; in real apps you usually forward
-// `filter` to the backend instead.
-const dataFun: TablePageDataFun = (req, filter) => {
-  const rows = applyFilter(allRows, filter); // your filter→rows logic
+// Augmented dataFun: the current FilterInfo arrives as `req.filterObj`. Here we
+// evaluate a single "name contains X" condition client-side; in real apps you
+// usually forward it to the backend instead.
+const dataFun: LoadDataFunc = (req) => {
+  const rows = applyFilter(allRows, req.filterObj); // your filter→rows logic
   return constData(rows)(req);
 };
 </script>
@@ -122,7 +122,7 @@ All props of the three wrapped components are **flattened** onto `YsTablePage` (
 | Prop | Type | Default | Description |
 | --- | --- | --- | --- |
 | `metaFun` | `MetaFunc` | — **required** | Async column-metadata loader. |
-| `dataFun` | `TablePageDataFun` | — **required** | **Augmented** data loader `(req, filter, signal) => Promise<PagedList>`. The `filter` arg is injected from the filter panel. |
+| `dataFun` | `LoadDataFunc` | — **required** | **Augmented** data loader `(req, signal) => Promise<PagedList>`. The current filter is injected on `req.filterObj`. |
 | `rowActionsFunc` | `RowActionsFunc` | — | Optional per-row action loader. |
 | `pageSize` | `number` | `20` | Initial page size. |
 | `pageSizes` | `number[]` | `[10,20,50,100]` | Page-size dropdown options. |

@@ -1,11 +1,7 @@
 <script setup lang="ts">
 import { ref } from "vue";
-import { constData, Operator, type ViewMode } from "@ys-knife-crud/core";
-import {
-  type TablePageDataFun,
-  YsTablePage,
-  YsTextFilterItem,
-} from "@ys-knife-crud/element-plus";
+import { constData, Operator, type LoadDataFunc, type ViewMode } from "@ys-knife-crud/core";
+import { YsTablePage, YsTextFilterItem } from "@ys-knife-crud/element-plus";
 import { exportRows, metaFun, type UserRow } from "../shared/demoData";
 
 defineEmits<{
@@ -38,8 +34,9 @@ function extractContains(s: string): string {
   }
 }
 
-const dataFun: TablePageDataFun = (req, filter, signal) => {
-  const rows = filter.isEmpty()
+const dataFun: LoadDataFunc = (req, signal) => {
+  const filter = req.filterObj;
+  const rows = !filter || filter.isEmpty()
     ? fillRows
     : fillRows.filter((r) => r.name.includes(extractContains(filter.toString())));
   return constData(rows)(req, signal);

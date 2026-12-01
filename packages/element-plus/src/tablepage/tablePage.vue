@@ -4,6 +4,7 @@ import type {
   Column,
   EnumOptionsSource,
   FilterInfo,
+  LoadDataFunc,
   PagedList,
   PageFunc,
   PageReq,
@@ -14,7 +15,6 @@ import type {
 } from "@ys-knife-crud/core";
 import { emptyFilter } from "@ys-knife-crud/core";
 import type { SavedQuery } from "../advancedFilter/advancedFilterContext";
-import type { TablePageDataFun } from "./tablePageTypes";
 import YsFilterPanel from "../filter/filterPanel.vue";
 import YsCommandBar from "../commandBar/commandBar.vue";
 import YsTableActionMenuButton from "../commandBar/tableActionMenuButton.vue";
@@ -24,7 +24,7 @@ defineOptions({ name: "YsTablePage" });
 
 const props = defineProps({
   metaFun: { type: Function as PropType<CoreTableProps["metaFun"]>, required: true },
-  dataFun: { type: Function as PropType<TablePageDataFun>, required: true },
+  dataFun: { type: Function as PropType<LoadDataFunc>, required: true },
   rowActionsFunc: { type: Function as PropType<NonNullable<CoreTableProps["rowActionsFunc"]>>, required: false },
   pageSize: { type: Number, default: 20 },
   pageSizes: { type: Array as PropType<number[]>, default: () => [10, 20, 50, 100] },
@@ -81,8 +81,9 @@ const filterPanelRef = ref<{
   mode: Ref<"simple" | "advanced">;
 } | null>(null);
 
+// LoadDataFunc -> PageFunc：把当前筛选条件以 filterObj 注入请求，交给 YsTable 使用
 const adaptedDataFun = computed<PageFunc<unknown>>(() => async (req: PageReq, signal?: AbortSignal) => {
-  return props.dataFun(req, currentFilter.value, signal);
+  return props.dataFun({ ...req, filterObj: currentFilter.value }, signal);
 });
 
 const tableProps = computed(() => ({

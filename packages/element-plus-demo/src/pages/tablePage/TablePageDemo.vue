@@ -1,11 +1,7 @@
 <script setup lang="ts">
 import { ref } from "vue";
-import { constData, Operator } from "@ys-knife-crud/core";
-import {
-  type TablePageDataFun,
-  YsTablePage,
-  YsTextFilterItem,
-} from "@ys-knife-crud/element-plus";
+import { constData, Operator, type LoadDataFunc } from "@ys-knife-crud/core";
+import { YsTablePage, YsTextFilterItem } from "@ys-knife-crud/element-plus";
 import { createExcelJsExportApiFunc } from "@ys-knife-crud/export-exceljs";
 import DemoPageLayout from "../shared/DemoPageLayout.vue";
 import { manyRows, metaFun } from "../shared/demoData";
@@ -51,12 +47,13 @@ function extractContains(s: string): string {
 }
 
 /**
- * 增强签名 dataFun：(req, filter, signal) => Promise<PagedList>。
- * YsTablePage 自动把 filterPanel 的查询条件注入 filter 参数，并回第 1 页重载。
+ * 增强签名 dataFun：(req, signal) => Promise<PagedList>，当前查询条件在 req.filterObj。
+ * YsTablePage 自动把 filterPanel 的查询条件注入 filterObj，并回第 1 页重载。
  * 这里按 name contains 在前端过滤 manyRows，证明 filter→table 自动联动。
  */
-const dataFun: TablePageDataFun = (req, filter, signal) => {
-  const rows = filter.isEmpty()
+const dataFun: LoadDataFunc = (req, signal) => {
+  const filter = req.filterObj;
+  const rows = !filter || filter.isEmpty()
     ? manyRows
     : manyRows.filter((r) => r.name.includes(extractContains(filter.toString())));
   return constData(rows)(req, signal);

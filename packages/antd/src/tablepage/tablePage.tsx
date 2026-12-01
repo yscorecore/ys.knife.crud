@@ -14,6 +14,7 @@ import type {
   EnumOptionsSource,
   ExportApiFunc,
   FilterInfo,
+  LoadDataFunc,
   MetaFunc,
   PageFunc,
   TableAction,
@@ -23,7 +24,6 @@ import type {
 } from "@ys-knife-crud/core";
 import { emptyFilter } from "@ys-knife-crud/core";
 import type { SavedQuery } from "../advancedFilter/advancedFilterContext";
-import type { TablePageDataFun } from "./tablePageTypes";
 import { YsFilterPanel } from "../filter/filterPanel";
 import { YsCommandBar } from "../commandBar/commandBar";
 import { YsTableActionMenuButton } from "../commandBar/tableActionMenuButton";
@@ -49,7 +49,7 @@ export type TablePageSimpleSlot = ReactNode | (() => ReactNode);
 /** YsTablePage 的 props：与 Vue 版 tablePage.vue 一致，事件改为回调 props */
 export interface YsTablePageProps {
   metaFun: MetaFunc;
-  dataFun: TablePageDataFun;
+  dataFun: LoadDataFunc;
   rowActionsFunc?: NonNullable<CoreTableProps["rowActionsFunc"]>;
   pageSize?: number;
   pageSizes?: number[];
@@ -143,8 +143,8 @@ function normalizeSimpleSlot(slot: TablePageSimpleSlot | undefined): ReactNode {
  *
  * 与 Vue 版 tablePage.vue 一致：filterPanel 聚合查询条件，commandBar 渲染表级命令，
  * table 负责数据与视图。tablePage 独有的增强在 dataFun——消费者只传
- * (req, filter, signal) 签名的 TablePageDataFun，本组件把当前 FilterInfo 绑定进
- * 适配后的 PageFunc；搜索 / 重置时自动回到第 1 页重新拉取。
+ * (req, signal) 签名的 LoadDataFunc（req.filterObj 为当前筛选条件），本组件把
+ * filterObj 注入请求后适配成 PageFunc；搜索 / 重置时自动回到第 1 页重新拉取。
  *
  * 事件全部改为回调 props（onDataLoaded / onUpdateViewMode 等），插槽改为
  * camelCase props（children / commandBar / card / list / empty / loading / footer）。
@@ -214,9 +214,9 @@ export const YsTablePage = forwardRef<YsTablePageApi, YsTablePageProps>(
       setSelectionVersion((v) => v + 1);
     }, []);
 
-    /** 增强 dataFun：把当前 filter 绑定进消费者的 TablePageDataFun，适配为 PageFunc */
+    /** 增强 dataFun：把当前 filter 以 filterObj 注入请求，适配为 PageFunc */
     const adaptedDataFun = useCallback<PageFunc<unknown>>(
-      (req, signal) => dataFun(req, currentFilter.current, signal),
+      (req, signal) => dataFun({ ...req, filterObj: currentFilter.current }, signal),
       [dataFun],
     );
 

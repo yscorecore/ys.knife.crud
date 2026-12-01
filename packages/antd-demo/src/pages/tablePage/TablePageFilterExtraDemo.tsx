@@ -1,8 +1,8 @@
 import { useRef, useState, type ReactNode } from "react";
 import { Button, Checkbox, Radio } from "antd";
-import { constData, Operator, type TableAction } from "@ys-knife-crud/core";
+import { constData, Operator, type LoadDataFunc, type TableAction } from "@ys-knife-crud/core";
 import { YsTablePage, YsTextFilterItem } from "@ys-knife-crud/antd";
-import type { TablePageDataFun, YsTablePageApi } from "@ys-knife-crud/antd";
+import type { YsTablePageApi } from "@ys-knife-crud/antd";
 import { manyRows, metaFun } from "../../shared/demoData";
 
 interface PageProps {
@@ -22,8 +22,9 @@ function extractContains(text: string): string {
   }
 }
 
-const dataFun: TablePageDataFun = (req, filter, signal) => {
-  const rows = filter.isEmpty()
+const dataFun: LoadDataFunc = (req, signal) => {
+  const filter = req.filterObj;
+  const rows = !filter || filter.isEmpty()
     ? manyRows
     : manyRows.filter((row) => row.name.includes(extractContains(filter.toString())));
   return constData(rows)(req, signal);
