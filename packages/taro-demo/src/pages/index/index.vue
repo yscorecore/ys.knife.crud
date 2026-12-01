@@ -19,14 +19,14 @@ interface MockRow {
   provider: string;
 }
 
-const PROVIDERS = ["全部供货商", "米粒（西安）", "米粒（北京）"];
+const PROVIDERS = ["全部供货商", "供货商（西安）", "供货商（北京）"];
 
 const ROWS: MockRow[] = Array.from({ length: 100 }, (_, i) => ({
   id: i + 1,
   name: `User${i + 1}`,
   email: `user${i + 1}@example.com`,
   age: 18 + (i % 40),
-  provider: i % 2 === 0 ? "米粒（西安）" : "米粒（北京）",
+  provider: i % 2 === 0 ? "供货商（西安）" : "供货商（北京）",
 }));
 
 /* ---------------- 筛选状态 ---------------- */
