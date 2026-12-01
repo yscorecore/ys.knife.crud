@@ -135,6 +135,24 @@ export function patchMetaFunc(metaFun: MetaFunc, ...patches: MetaPatch[]): MetaF
     });
   };
 }
+/**
+ * 对一组列依次应用多个列补丁：每个补丁拿到列的浅拷贝，
+ * 返回新列则替换，返回 undefined 视为原地修改。
+ */
+export function patchColumnList(
+  columns: readonly Column[],
+  ...patches: ((column: Column) => Column | void)[]
+): Column[] {
+  if (patches.length === 0) return [...columns];
+  return columns.map((column) => {
+    let current: Column = { ...column };
+    for (const patch of patches) {
+      const next = patch(current);
+      if (next !== undefined) current = next;
+    }
+    return current;
+  });
+}
 
 export function constMetaFunc(constValue: Meta): MetaFunc {
   return () => Promise.resolve(constValue);
