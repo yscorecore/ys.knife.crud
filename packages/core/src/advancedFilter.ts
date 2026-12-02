@@ -177,7 +177,7 @@ export function defaultOperatorForType(type: AdvancedFieldType): AdvancedOperato
  * 由列元数据推断高级查询字段类型。
  *
  * 推断优先级：
- * 1. 该字段在 optionSources 中配置了枚举数据源 → enum
+ * 1. 该列声明了 enumOptionsSource → enum
  *    （dataTypeName 是什么不重要，显式数据源优先）
  * 2. dataTypeName 关键字归一化：bool→boolean；date/time→date；
  *    各类数值类型名（int/long/double/decimal/number...）→ number
@@ -219,7 +219,7 @@ export function inferFieldType(
   return "string";
 }
 
-/** 便捷重载：直接传 Column + 是否配置了枚举数据源 */
-export function inferColumnFieldType(column: Column, hasEnumSource = false): AdvancedFieldType {
-  return inferFieldType(column.dataTypeName, hasEnumSource);
+/** 便捷重载：直接传 Column；是否 enum 由 column.enumOptionsSource 决定 */
+export function inferColumnFieldType(column: Column): AdvancedFieldType {
+  return inferFieldType(column.dataTypeName, !!column.enumOptionsSource);
 }

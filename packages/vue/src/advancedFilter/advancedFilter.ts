@@ -9,7 +9,6 @@ import type {
   AdvancedFieldType,
   AdvancedOperator,
   Column,
-  EnumOptionsSource,
 } from "@ys-knife-crud/core";
 import { isConditionGroup, isNullOperator } from "@ys-knife-crud/core";
 import {
@@ -40,13 +39,10 @@ import {
  */
 
 export interface AdvancedFilterProps {
-  /** 可供选择的字段列表（通常直接传 Meta.columns；隐藏列也可查询，不做 showForDisplay 过滤） */
+  /** 可供选择的字段列表（通常直接传 Meta.columns）。
+   *  showForDisplay === false 的列会从字段下拉中隐藏；声明了 enumOptionsSource
+   *  的列在高级查询中按 enum 渲染。 */
   readonly columns: readonly Column[];
-  /**
-   * 枚举字段数据源，按 propertyPath 映射；命中的字段推断为 enum 类型，
-   * 值区域渲染带异步选项的下拉。
-   */
-  readonly optionSources?: Record<string, EnumOptionsSource>;
 }
 
 /** 区间值（Between/NotBetween）；元素可为 null 表示该端未填 */
@@ -58,17 +54,20 @@ export function useAdvancedFilter(props: AdvancedFilterProps) {
     return `adv-${prefix}-${++seq}`;
   }
 
-  /** propertyPath → 字段类型（enum 优先看 optionSources 是否配置） */
+  /** propertyPath → 字段类型（enum 由列自身的 enumOptionsSource 决定）。
+   *  基于全量列：已存预设引用后来被隐藏的字段时，仍能正确解析其类型。 */
   const fieldTypeMap = computed(() => {
     const map = new Map<string, AdvancedFieldType>();
     for (const col of props.columns) {
-      map.set(
-        col.propertyPath,
-        inferColumnFieldType(col, props.optionSources?.[col.propertyPath] !== undefined),
-      );
+      map.set(col.propertyPath, inferColumnFieldType(col));
     }
     return map;
   });
+
+  /** 字段下拉可见的列：忽略 showForDisplay === false（缺省视为显示） */
+  const queryableColumns = computed(() =>
+    props.columns.filter((c) => c.showForDisplay !== false),
+  );
 
   /** 取字段类型；未知路径兜底 string */
   function fieldTypeOf(propertyPath: string): AdvancedFieldType {
@@ -91,10 +90,10 @@ export function useAdvancedFilter(props: AdvancedFilterProps) {
     return null;
   }
 
-  /** 工厂：新建一行空叶子（默认选第一个字段 + 该类型默认操作符） */
+  /** 工厂：新建一行空叶子（默认选第一个可见字段 + 该类型默认操作符） */
   function newLeaf(): AdvancedCondition {
-    const first = props.columns[0];
-    // columns 为空时仍构造一个 leaf（属性路径留空，UI 显示占位），
+    const first = queryableColumns.value[0];
+    // 可见列为空时仍构造一个 leaf（属性路径留空，UI 显示占位），
     // buildConditionFilter 会因路径未匹配字段类型判空跳过
     const propertyPath = first?.propertyPath ?? "";
     const type = first ? fieldTypeOf(propertyPath) : "string";
@@ -359,6 +358,7 @@ export function useAdvancedFilter(props: AdvancedFilterProps) {
 
   return {
     rootGroup,
+    queryableColumns,
     fieldTypeOf,
     operatorsOf,
     addLeaf,

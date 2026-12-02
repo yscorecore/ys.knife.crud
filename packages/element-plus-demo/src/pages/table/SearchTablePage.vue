@@ -14,7 +14,6 @@ import {
   Operator,
   type Column,
   type EnumOption,
-  type EnumOptionsSource,
   type RowActionsFunc,
   type TableApi,
   type ViewMode,
@@ -116,15 +115,20 @@ function loadStatusOptions(): Promise<EnumOption[]> {
   ]);
 }
 
-// 高级查询模式可用的字段
+// 高级查询模式可用的字段（enum 列在列上声明 enumOptionsSource）
 const advancedColumns: Column[] = [
   { propertyPath: "name", displayName: "姓名", dataTypeName: "string", showForDisplay: true },
   { propertyPath: "email", displayName: "邮箱", dataTypeName: "string", showForDisplay: true },
   { propertyPath: "age", displayName: "年龄", dataTypeName: "number", showForDisplay: true },
   { propertyPath: "createdAt", displayName: "创建时间", dataTypeName: "date", showForDisplay: true },
-  { propertyPath: "status", displayName: "状态", dataTypeName: "string", showForDisplay: true },
+  {
+    propertyPath: "status",
+    displayName: "状态",
+    dataTypeName: "string",
+    showForDisplay: true,
+    enumOptionsSource: loadStatusOptions,
+  },
 ];
-const advancedOptionSources: Record<string, EnumOptionsSource> = { status: loadStatusOptions };
 </script>
 
 <template>
@@ -139,7 +143,6 @@ const advancedOptionSources: Record<string, EnumOptionsSource> = { status: loadS
       :show-quick-query="true"
       v-model:quick-queries="quickQueries"
       :advanced-columns="advancedColumns"
-      :advanced-option-sources="advancedOptionSources"
     >
       <ys-text-filter-item
         label="姓名"

@@ -27,7 +27,6 @@ import {
   type AdvancedConditionNode,
   type AdvancedFieldType,
   type Column,
-  type EnumOptionsSource,
 } from "@ys-knife-crud/core";
 import { YsAdvancedFilterPanel } from "../advancedFilter/advancedFilterPanel";
 import type { AdvancedFilterPanelHandle } from "../advancedFilter/advancedFilterPanel";
@@ -43,14 +42,10 @@ import "./filterPanel.css";
 
 function makeFieldTypeOf(
   columns: Column[],
-  optionSources?: Record<string, EnumOptionsSource>,
 ): (propertyPath: string) => AdvancedFieldType {
   const map = new Map<string, AdvancedFieldType>();
   for (const col of columns) {
-    map.set(
-      col.propertyPath,
-      inferColumnFieldType(col, optionSources?.[col.propertyPath] !== undefined),
-    );
+    map.set(col.propertyPath, inferColumnFieldType(col));
   }
   return (propertyPath: string) => map.get(propertyPath) ?? "string";
 }
@@ -153,9 +148,8 @@ function buildNodeFilter(
 function recomputeFilterInfo(
   group: AdvancedConditionGroup,
   columns: Column[],
-  optionSources?: Record<string, EnumOptionsSource>,
 ): FilterInfo {
-  const fieldTypeOf = makeFieldTypeOf(columns, optionSources);
+  const fieldTypeOf = makeFieldTypeOf(columns);
   const result = buildNodeFilter(group, fieldTypeOf);
   return (result ?? emptyFilter()) as unknown as FilterInfo;
 }
@@ -172,10 +166,8 @@ export interface FilterPanelProps {
   resetButtonText?: string;
   /** 是否启用高级查询切换 */
   enableAdvancedFilter?: boolean;
-  /** 高级查询模式所需的字段列表 */
+  /** 高级查询模式所需的字段列表。声明了 enumOptionsSource 的列按 enum 渲染。 */
   advancedColumns?: Column[];
-  /** 高级查询模式所需的枚举数据源，按 propertyPath 映射 */
-  advancedOptionSources?: Record<string, EnumOptionsSource>;
   /** 是否在简单模式下显示快速查询标签，默认 false */
   showQuickQuery?: boolean;
   /** 快速查询列表（替代 v-model:quick-queries） */
@@ -319,9 +311,7 @@ export const YsFilterPanel = forwardRef<FilterPanelHandle, FilterPanelProps>(
         advancedRef.current?.applySavedQuery(sq);
       } else {
         // 每次点击都按 group 现算 FilterInfo，不信任回填数据里的序列化快照
-        props.onSearch?.(
-          recomputeFilterInfo(sq.group, advancedColumns, props.advancedOptionSources),
-        );
+        props.onSearch?.(recomputeFilterInfo(sq.group, advancedColumns));
       }
     };
 
@@ -495,7 +485,6 @@ export const YsFilterPanel = forwardRef<FilterPanelHandle, FilterPanelProps>(
             <YsAdvancedFilterPanel
               ref={advancedRef}
               columns={advancedColumns}
-              optionSources={props.advancedOptionSources}
               savedQueries={quickQueriesState}
               onSearch={(f) => props.onSearch?.(f)}
               onReset={() => props.onReset?.()}

@@ -3,7 +3,6 @@ import { ref } from "vue";
 import {
   type Column,
   type EnumOption,
-  type EnumOptionsSource,
   Operator,
   constData,
   type TableApi,
@@ -79,7 +78,7 @@ async function loadTagOptions(): Promise<EnumOption[]> {
   ];
 }
 
-/* ---- 高级查询模式所需的 columns / optionSources ---- */
+/* ---- 高级查询模式所需的 columns（enum 列在列上声明 enumOptionsSource） ---- */
 const advancedColumns: Column[] = [
   { propertyPath: "name", displayName: "姓名", dataTypeName: "string", showForDisplay: true },
   { propertyPath: "email", displayName: "邮箱", dataTypeName: "string", showForDisplay: true },
@@ -101,12 +100,9 @@ const advancedColumns: Column[] = [
     displayName: "状态",
     dataTypeName: "string",
     showForDisplay: true,
+    enumOptionsSource: loadStatusOptions,
   },
 ];
-
-const advancedOptionSources: Record<string, EnumOptionsSource> = {
-  status: loadStatusOptions,
-};
 
 /* ---------------- 全功能表格 ---------------- */
 
@@ -136,7 +132,6 @@ const exportorFunc = createExcelJsExportApiFunc();
       :show-quick-query="true"
       v-model:quick-queries="quickQueries"
       :advanced-columns="advancedColumns"
-      :advanced-option-sources="advancedOptionSources"
       @search="onSearch"
       @reset="onReset"
     >

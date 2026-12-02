@@ -14,7 +14,6 @@ import {
   type AdvancedConditionNode,
   type Column,
   type EnumOption,
-  type EnumOptionsSource,
   type FilterInfo,
 } from "@ys-knife-crud/core";
 import { useAdvancedFilter } from "@ys-knife-crud/react";
@@ -24,10 +23,10 @@ import type { AdvancedFilterContext, SavedQuery } from "./advancedFilterContext"
 import "./advancedFilterPanel.css";
 
 export interface AdvancedFilterPanelProps {
-  /** 可供查询的字段列表（通常直接传 Meta.columns） */
+  /** 可供查询的字段列表（通常直接传 Meta.columns）。
+   *  showForDisplay === false 的列会从字段下拉中隐藏；声明了 enumOptionsSource
+   *  的列按 enum 渲染并按需加载选项。 */
   columns: Column[];
-  /** 枚举字段数据源，按 propertyPath 映射；命中的字段按 enum 渲染 */
-  optionSources?: Record<string, EnumOptionsSource>;
   /** 是否渲染内置「查询」按钮，默认 true */
   showSearch?: boolean;
   /** 是否渲染内置「重置」按钮，默认 true */
@@ -92,10 +91,7 @@ export const YsAdvancedFilterPanel = forwardRef<
   const resetButtonText = props.resetButtonText ?? "重置";
   const showSaveQuery = props.showSaveQuery ?? true;
 
-  const advApi = useAdvancedFilter({
-    columns: props.columns,
-    optionSources: props.optionSources,
-  });
+  const advApi = useAdvancedFilter({ columns: props.columns });
   const { rootGroup, fieldTypeOf, filter: filterInfo, reset } = advApi;
 
   /* ---- enum 选项按需加载：字段被选中且类型为 enum 时加载对应数据源一次 ---- */
@@ -105,7 +101,7 @@ export const YsAdvancedFilterPanel = forwardRef<
   const loadingRef = useRef<Record<string, boolean>>({});
 
   const ensureOptions = (propertyPath: string): void => {
-    const src = props.optionSources?.[propertyPath];
+    const src = props.columns.find((c) => c.propertyPath === propertyPath)?.enumOptionsSource;
     if (!src) return;
     if (optionsRef.current[propertyPath] || loadingRef.current[propertyPath]) return;
     loadingRef.current = { ...loadingRef.current, [propertyPath]: true };
@@ -138,7 +134,7 @@ export const YsAdvancedFilterPanel = forwardRef<
   useEffect(() => {
     for (const path of collectEnumPaths(rootGroup)) ensureOptions(path);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [rootGroup, fieldTypeOf, props.optionSources]);
+  }, [rootGroup, fieldTypeOf]);
 
   /**
    * 更新叶子值。@ys-knife-crud/react 的 useAdvancedFilter 未暴露值 setter，
@@ -248,7 +244,8 @@ export const YsAdvancedFilterPanel = forwardRef<
   );
 
   const contextValue: AdvancedFilterContext = {
-    columns: props.columns,
+    // showForDisplay === false 的列不进入字段下拉
+    columns: advApi.queryableColumns,
     optionsMap,
     loadingMap,
     api: advApi,

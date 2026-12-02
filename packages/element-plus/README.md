@@ -154,8 +154,7 @@ All props of the three wrapped components are **flattened** onto `YsTablePage` (
 | `searchButtonText` | `string` | `"查询"` | Search button text. |
 | `resetButtonText` | `string` | `"重置"` | Reset button text. |
 | `enableAdvancedFilter` | `boolean` | `false` | Enable switching to the built-in advanced-filter panel. |
-| `advancedColumns` | `Column[]` | `[]` | Fields available to the advanced filter (required when `enableAdvancedFilter`). |
-| `advancedOptionSources` | `Record<string, EnumOptionsSource>` | — | Enum data sources for advanced filter fields, keyed by `propertyPath`. |
+| `advancedColumns` | `Column[]` | `[]` | Fields available to the advanced filter (required when `enableAdvancedFilter`). Columns declaring `enumOptionsSource` render as enum with async options. |
 | `showQuickQuery` | `boolean` | `false` | Show saved-query tags in simple mode. |
 | `quickQueries` | `SavedQuery[]` | `undefined` | Saved-query list. `v-model:quick-queries`. |
 | `loadQuickQueryFun` | `() => Promise<SavedQuery[]>` | — | Async loader for saved queries (auto-called on mount). |

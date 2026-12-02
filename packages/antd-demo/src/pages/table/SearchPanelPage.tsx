@@ -9,7 +9,6 @@ import {
   saveLocalStorageConfig,
   type Column,
   type EnumOption,
-  type EnumOptionsSource,
   type TableApi,
   type ViewMode,
 } from "@ys-knife-crud/core";
@@ -48,15 +47,20 @@ function loadStatusOptions(): Promise<EnumOption[]> {
   ]);
 }
 
-// 高级查询模式可用的字段
+// 高级查询模式可用的字段（enum 列在列上声明 enumOptionsSource）
 const advancedColumns: Column[] = [
   { propertyPath: "name", displayName: "姓名", dataTypeName: "string", showForDisplay: true },
   { propertyPath: "email", displayName: "邮箱", dataTypeName: "string", showForDisplay: true },
   { propertyPath: "age", displayName: "年龄", dataTypeName: "number", showForDisplay: true },
   { propertyPath: "createdAt", displayName: "创建时间", dataTypeName: "date", showForDisplay: true },
-  { propertyPath: "status", displayName: "状态", dataTypeName: "string", showForDisplay: true },
+  {
+    propertyPath: "status",
+    displayName: "状态",
+    dataTypeName: "string",
+    showForDisplay: true,
+    enumOptionsSource: loadStatusOptions,
+  },
 ];
-const advancedOptionSources: Record<string, EnumOptionsSource> = { status: loadStatusOptions };
 
 /* ---- 行操作（命令列）：查看恒可用；编辑 age>=20 可用；删除 id=1 受保护 ---- */
 const rowActionsFunc = constActions<UserRow>(
@@ -257,7 +261,6 @@ export default function SearchPanelPage({ onBack }: SearchPanelPageProps) {
         quickQueries={quickQueries}
         onUpdateQuickQueries={setQuickQueries}
         advancedColumns={advancedColumns}
-        advancedOptionSources={advancedOptionSources}
       >
         <YsTextFilterItem
           label="姓名"

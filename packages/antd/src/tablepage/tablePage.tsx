@@ -11,7 +11,6 @@ import type {
   Column,
   CollectOpenOptions,
   CollectorFunc,
-  EnumOptionsSource,
   ExportApiFunc,
   FilterInfo,
   LoadDataFunc,
@@ -74,7 +73,6 @@ export interface YsTablePageProps {
   resetButtonText?: string;
   enableAdvancedFilter?: boolean;
   advancedColumns?: Column[];
-  advancedOptionSources?: Record<string, EnumOptionsSource>;
   showQuickQuery?: boolean;
   quickQueries?: SavedQuery[];
   loadQuickQueryFun?: () => Promise<SavedQuery[]>;
@@ -177,7 +175,6 @@ export const YsTablePage = forwardRef<YsTablePageApi, YsTablePageProps>(
       resetButtonText = "重置",
       enableAdvancedFilter = false,
       advancedColumns = EMPTY_COLUMNS,
-      advancedOptionSources,
       showQuickQuery = false,
       quickQueries,
       loadQuickQueryFun,
@@ -330,7 +327,6 @@ export const YsTablePage = forwardRef<YsTablePageApi, YsTablePageProps>(
             resetButtonText={resetButtonText}
             enableAdvancedFilter={enableAdvancedFilter}
             advancedColumns={advancedColumns}
-            advancedOptionSources={advancedOptionSources}
             showQuickQuery={showQuickQuery}
             quickQueries={quickQueries}
             loadQuickQueryFun={loadQuickQueryFun}

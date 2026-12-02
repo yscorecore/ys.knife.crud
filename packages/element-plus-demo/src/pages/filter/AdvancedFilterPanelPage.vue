@@ -3,7 +3,6 @@ import { ref } from "vue";
 import {
   type Column,
   type EnumOption,
-  type EnumOptionsSource,
   type FilterInfo,
 } from "@ys-knife-crud/core";
 import { YsAdvancedFilterPanel } from "@ys-knife-crud/element-plus";
@@ -25,8 +24,8 @@ const lastFilterString = ref<string>("");
  * - number：比较 + 区间（between，两个数字框）
  * - date：比较 + 日期区间（daterange）
  * - boolean：等于 true/false
- * - enum（status）：等于/属于，选项来自 optionSources 异步数据源
- * secret 设为 showForDisplay:false 也照常可查（高级查询不按 showForDisplay 过滤字段）
+ * - enum（status）：等于/属于，选项来自列上声明的 enumOptionsSource 异步数据源
+ * secret 设为 showForDisplay:false → 不会出现在字段下拉中（高级查询按 showForDisplay 过滤字段）
  */
 const columns: Column[] = [
   { propertyPath: "name", displayName: "姓名", dataTypeName: "string", showForDisplay: true },
@@ -47,9 +46,10 @@ const columns: Column[] = [
   {
     propertyPath: "status",
     displayName: "状态",
-    // optionSources 命中后按 enum 渲染（优先级高于 dataTypeName）
+    // enumOptionsSource 命中后按 enum 渲染（优先级高于 dataTypeName）
     dataTypeName: "string",
     showForDisplay: true,
+    enumOptionsSource: loadStatusOptions,
   },
   {
     propertyPath: "secret",
@@ -58,11 +58,6 @@ const columns: Column[] = [
     showForDisplay: false,
   },
 ];
-
-/** 枚举字段数据源：按 propertyPath 映射；字段选中时面板按需加载一次 */
-const optionSources: Record<string, EnumOptionsSource> = {
-  status: loadStatusOptions,
-};
 
 async function loadStatusOptions(): Promise<EnumOption[]> {
   await new Promise((resolve) => setTimeout(resolve, 200));
@@ -92,7 +87,6 @@ function onReset(): void {
     <ys-advanced-filter-panel
       ref="panelRef"
       :columns="columns"
-      :option-sources="optionSources"
       @search="onSearch"
       @reset="onReset"
     />

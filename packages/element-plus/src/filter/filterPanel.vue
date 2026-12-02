@@ -5,7 +5,6 @@ import { ElMessage, ElMessageBox } from "element-plus";
 import type {
   AdvancedConditionGroup,
   Column,
-  EnumOptionsSource,
   FilterInfo,
 } from "@ys-knife-crud/core";
 import { emptyFilter } from "@ys-knife-crud/core";
@@ -49,15 +48,11 @@ const props = defineProps({
   resetButtonText: { type: String, default: "重置" },
   /** 是否启用高级查询切换（显示切换按钮，允许切到高级查询面板） */
   enableAdvancedFilter: { type: Boolean, default: false },
-  /** 高级查询模式所需的字段列表（enableAdvancedFilter=true 时必传） */
+  /** 高级查询模式所需的字段列表（enableAdvancedFilter=true 时必传）。
+   *  声明了 enumOptionsSource 的列按 enum 渲染并按需加载选项。 */
   advancedColumns: {
     type: Array as PropType<Column[]>,
     default: () => [],
-  },
-  /** 高级查询模式所需的枚举数据源，按 propertyPath 映射 */
-  advancedOptionSources: {
-    type: Object as PropType<Record<string, EnumOptionsSource>>,
-    required: false,
   },
   /** 是否在简单模式下显示快速查询标签，默认 false */
   showQuickQuery: { type: Boolean, default: false },
@@ -182,10 +177,7 @@ async function onSavedQueriesUpdate(queries: SavedQuery[]): Promise<void> {
 let _converter: ReturnType<typeof useAdvancedFilter> | null = null;
 function getConverter(): ReturnType<typeof useAdvancedFilter> | null {
   if (!_converter && props.advancedColumns.length) {
-    _converter = useAdvancedFilter({
-      columns: props.advancedColumns,
-      optionSources: props.advancedOptionSources,
-    });
+    _converter = useAdvancedFilter({ columns: props.advancedColumns });
   }
   return _converter;
 }
@@ -400,7 +392,6 @@ defineExpose({
       <YsAdvancedFilterPanel
         ref="advancedPanelRef"
         :columns="advancedColumns"
-        :option-sources="advancedOptionSources"
         :saved-queries="quickQueriesState"
         @search="onAdvancedSearch"
         @reset="onAdvancedReset"

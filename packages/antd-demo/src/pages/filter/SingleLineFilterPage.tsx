@@ -3,7 +3,6 @@ import { message } from "antd";
 import {
   type Column,
   type EnumOption,
-  type EnumOptionsSource,
   Operator,
   constData,
   loadLocalStorageConfig,
@@ -59,7 +58,7 @@ async function loadTagOptions(): Promise<EnumOption[]> {
   ];
 }
 
-/* ---- 高级查询模式所需的 columns / optionSources ---- */
+/* ---- 高级查询模式所需的 columns（enum 列在列上声明 enumOptionsSource） ---- */
 const advancedColumns: Column[] = [
   { propertyPath: "name", displayName: "姓名", dataTypeName: "string", showForDisplay: true },
   { propertyPath: "email", displayName: "邮箱", dataTypeName: "string", showForDisplay: true },
@@ -81,12 +80,9 @@ const advancedColumns: Column[] = [
     displayName: "状态",
     dataTypeName: "string",
     showForDisplay: true,
+    enumOptionsSource: loadStatusOptions,
   },
 ];
-
-const advancedOptionSources: Record<string, EnumOptionsSource> = {
-  status: loadStatusOptions,
-};
 
 /* ---------------- 全功能表格 ---------------- */
 
@@ -269,7 +265,6 @@ export default function SingleLineFilterPage({ onBack }: SingleLineFilterPagePro
         quickQueries={quickQueries}
         onUpdateQuickQueries={setQuickQueries}
         advancedColumns={advancedColumns}
-        advancedOptionSources={advancedOptionSources}
         onSearch={(filter) =>
           setLastFilterString(filter.toString() || "(empty)")
         }

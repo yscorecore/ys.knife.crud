@@ -1,8 +1,7 @@
 import { useState } from "react";
 import type { ReactNode } from "react";
 import { Button } from "antd";
-import { Operator } from "@ys-knife-crud/core";
-import type { EnumOptionsSource } from "@ys-knife-crud/core";
+import { Operator, patchColumnList } from "@ys-knife-crud/core";
 import {
   YsFilterPanel,
   YsAdvancedFilterPanel,
@@ -15,14 +14,19 @@ interface PageProps {
   onBack: () => void;
 }
 
-/** 枚举数据源按 propertyPath 映射；命中的字段在高级面板中按 enum 渲染 */
-const optionSources: Record<string, EnumOptionsSource> = {
-  name: fromOptions([
-    { label: "Alice", value: "Alice" },
-    { label: "Bob", value: "Bob" },
-    { label: "Carol", value: "Carol" },
-  ]),
-};
+/** 声明了 enumOptionsSource 的列在高级查询中按 enum 渲染（优先级高于 dataTypeName） */
+const advancedColumns = patchColumnList(meta.columns, (col) => {
+  if (col.propertyPath === "name") {
+    return {
+      ...col,
+      enumOptionsSource: fromOptions([
+        { label: "Alice", value: "Alice" },
+        { label: "Bob", value: "Bob" },
+        { label: "Carol", value: "Carol" },
+      ]),
+    };
+  }
+});
 
 const resultStyle = {
   marginTop: 12,
@@ -57,7 +61,7 @@ function PageShell(props: {
 
 /**
  * 高级查询演示：
- * 1. YsFilterPanel 传 enableAdvancedFilter + advancedColumns/advancedOptionSources，
+ * 1. YsFilterPanel 传 enableAdvancedFilter + advancedColumns（列上声明 enumOptionsSource），
  *    可在简单模式与高级模式之间切换；
  * 2. 单独渲染 YsAdvancedFilterPanel，比较两种入口的用法与结果。
  */
@@ -68,14 +72,13 @@ export function AdvancedFilterPage({ onBack }: PageProps) {
   return (
     <PageShell
       title="高级查询（树形 AND/OR 条件）"
-      hint="advancedColumns 直接使用 demoData 的 meta.columns；advancedOptionSources 按 propertyPath 指定枚举数据源。高级模式下用户可自行增删条件行并任意嵌套 AND/OR，未填值的叶子与空组聚合时自动跳过。"
+      hint="advancedColumns 由 demoData 的 meta.columns 经 patchColumnList 叠加 enumOptionsSource 而来；声明了该字段的列按 enum 渲染。高级模式下用户可自行增删条件行并任意嵌套 AND/OR，未填值的叶子与空组聚合时自动跳过。"
       onBack={onBack}
     >
       <h2 style={{ fontSize: 16, margin: "0 0 8px" }}>① YsFilterPanel + enableAdvancedFilter</h2>
       <YsFilterPanel
         enableAdvancedFilter
-        advancedColumns={meta.columns}
-        advancedOptionSources={optionSources}
+        advancedColumns={advancedColumns}
         onSearch={(filter) => setPanelResult(JSON.stringify(filter, null, 2))}
         onReset={() => setPanelResult("")}
       >
@@ -94,8 +97,7 @@ export function AdvancedFilterPage({ onBack }: PageProps) {
         ② 独立 YsAdvancedFilterPanel
       </h2>
       <YsAdvancedFilterPanel
-        columns={meta.columns}
-        optionSources={optionSources}
+        columns={advancedColumns}
         onSearch={(filter) => setStandaloneResult(JSON.stringify(filter, null, 2))}
         onReset={() => setStandaloneResult("")}
       />

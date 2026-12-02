@@ -1,3 +1,5 @@
+import type { EnumOptionsSource } from "./enumOptionsSource";
+
 /** 列内容对齐方式：与 antd / element-plus 的 align 取值一致 */
 export type ColumnAlign = "left" | "center" | "right";
 
@@ -12,6 +14,14 @@ export interface Column {
   displayFormat?: string | null;
   isArray?: boolean;
   dataTypeName?: string;
+  /**
+   * 可选。高级查询（YsAdvancedFilterPanel）的枚举选项数据源。
+   * 声明后该字段在高级查询中按 enum 渲染（优先级高于 dataTypeName），
+   * 值区域渲染带异步选项的下拉；数据源在字段被选中时按需加载一次并缓存。
+   * 与 render / formatter 一样，属前端在 metaFun / patchColumns 里叠加的配置，
+   * 后端返回的原始列元数据通常不带此字段。
+   */
+  enumOptionsSource?: EnumOptionsSource;
   /** 显示顺序权重；缺省按 columns 数组中的顺序 */
   displayOrder?: number;
   dataSource?: unknown | null;

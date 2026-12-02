@@ -9,7 +9,6 @@ import type {
   AdvancedFieldType,
   AdvancedOperator,
   Column,
-  EnumOptionsSource,
 } from "@ys-knife-crud/core";
 import {
   FIELD_TYPE_OPERATORS,
@@ -27,10 +26,10 @@ import {
  * 以驱动 React 重渲染。
  */
 export interface AdvancedFilterProps {
-  /** 可供选择的字段列表（通常直接传 Meta.columns） */
+  /** 可供选择的字段列表（通常直接传 Meta.columns）。
+   *  showForDisplay === false 的列会从字段下拉中隐藏；声明了 enumOptionsSource
+   *  的列在高级查询中按 enum 渲染。 */
   readonly columns: readonly Column[];
-  /** 枚举字段数据源，按 propertyPath 映射 */
-  readonly optionSources?: Record<string, EnumOptionsSource>;
 }
 
 /** 区间值（Between/NotBetween）；元素可为 null 表示该端未填 */
@@ -38,6 +37,8 @@ export type AdvancedRangeValue = [unknown, unknown] | null;
 
 export interface UseAdvancedFilterResult {
   rootGroup: AdvancedConditionGroup;
+  /** 字段下拉可见的列：忽略 showForDisplay === false（缺省视为显示） */
+  queryableColumns: Column[];
   fieldTypeOf: (propertyPath: string) => AdvancedFieldType;
   operatorsOf: (propertyPath: string) => AdvancedOperator[];
   addLeaf: (parentId: string, index?: number) => void;
@@ -122,17 +123,21 @@ export function useAdvancedFilter(props: AdvancedFilterProps): UseAdvancedFilter
     return `adv-${prefix}-${++seq.current}`;
   }
 
-  /** propertyPath → 字段类型（enum 优先看 optionSources 是否配置） */
+  /** propertyPath → 字段类型（enum 由列自身的 enumOptionsSource 决定）。
+   *  基于全量列：已存预设引用后来被隐藏的字段时，仍能正确解析其类型。 */
   const fieldTypeMap = useMemo(() => {
     const map = new Map<string, AdvancedFieldType>();
     for (const col of props.columns) {
-      map.set(
-        col.propertyPath,
-        inferColumnFieldType(col, props.optionSources?.[col.propertyPath] !== undefined),
-      );
+      map.set(col.propertyPath, inferColumnFieldType(col));
     }
     return map;
-  }, [props.columns, props.optionSources]);
+  }, [props.columns]);
+
+  /** 字段下拉可见的列：忽略 showForDisplay === false（缺省视为显示） */
+  const queryableColumns = useMemo(
+    () => props.columns.filter((c) => c.showForDisplay !== false),
+    [props.columns],
+  );
 
   const fieldTypeOf = useCallback(
     (propertyPath: string): AdvancedFieldType => fieldTypeMap.get(propertyPath) ?? "string",
@@ -154,9 +159,9 @@ export function useAdvancedFilter(props: AdvancedFilterProps): UseAdvancedFilter
     return null;
   }
 
-  /** 工厂：新建一行空叶子（默认选第一个字段 + 该类型默认操作符） */
+  /** 工厂：新建一行空叶子（默认选第一个可见字段 + 该类型默认操作符） */
   function newLeaf(): AdvancedCondition {
-    const first = props.columns[0];
+    const first = queryableColumns[0];
     const propertyPath = first?.propertyPath ?? "";
     const type = first ? fieldTypeOf(propertyPath) : "string";
     const op = defaultOperatorForType(type);
@@ -344,6 +349,7 @@ export function useAdvancedFilter(props: AdvancedFilterProps): UseAdvancedFilter
 
   return {
     rootGroup,
+    queryableColumns,
     fieldTypeOf,
     operatorsOf,
     addLeaf,

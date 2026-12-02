@@ -7,7 +7,6 @@ import type {
   AdvancedConditionNode,
   Column,
   EnumOption,
-  EnumOptionsSource,
   FilterInfo,
 } from "@ys-knife-crud/core";
 import { isConditionGroup } from "@ys-knife-crud/core";
@@ -37,7 +36,7 @@ defineOptions({ name: "YsAdvancedFilterPanel" });
  * - 每个 group 顶部有「+ 条件」「+ 嵌套组」入口，level > 0 的 group 可删
  * - 聚合：递归 buildNodeFilter；单子项透传（避免 (a) 多余括号），空组跳过
  * - 面板级 keydown.enter 等价于点击「查询」
- * - enum 字段的选项数据源经 optionSources（按 propertyPath 映射）提供，
+ * - enum 字段的选项数据源声明在 Column.enumOptionsSource 上，
  *   字段被选中时按需加载一次并缓存（递归遍历整棵树收集 enum 字段）
  * - 内置「保存」按钮（showSaveQuery 开关，默认 true）：保存当前条件树为
  *   命名预设（含名称+描述），保存时检查未填条件行（报红）并提示；
@@ -48,13 +47,10 @@ defineOptions({ name: "YsAdvancedFilterPanel" });
  * YsAdvancedConditionGroup 完成；本组件只做顶层 provide 与查询/重置/保存按钮编排。
  */
 const props = defineProps({
-  /** 可供查询的字段列表（通常直接传 Meta.columns；隐藏列也可查询） */
+  /** 可供查询的字段列表（通常直接传 Meta.columns）。
+   *  showForDisplay === false 的列会从字段下拉中隐藏；声明了 enumOptionsSource
+   *  的列按 enum 渲染并按需加载选项。 */
   columns: { type: Array as PropType<Column[]>, required: true },
-  /** 枚举字段数据源，按 propertyPath 映射；命中的字段按 enum 渲染 */
-  optionSources: {
-    type: Object as PropType<Record<string, EnumOptionsSource>>,
-    required: false,
-  },
   /** 是否渲染内置「查询」按钮，默认 true */
   showSearch: { type: Boolean, default: true },
   /** 是否渲染内置「重置」按钮，默认 true */
@@ -89,7 +85,7 @@ const optionsMap = ref<Record<string, EnumOption[]>>({});
 const loadingMap = ref<Record<string, boolean>>({});
 
 async function ensureOptions(propertyPath: string): Promise<void> {
-  const src = props.optionSources?.[propertyPath];
+  const src = props.columns.find((c) => c.propertyPath === propertyPath)?.enumOptionsSource;
   if (!src) return;
   // 已加载或正在加载则跳过（同步置 loading，防止同一 tick 重复请求）
   if (optionsMap.value[propertyPath] || loadingMap.value[propertyPath]) return;
@@ -131,9 +127,13 @@ watch(
 
 /* 通过 provide 注入共享 context，递归子组件用 inject 取用，
  * 避免每层显式透传多个 prop。api 字段直接传 composable 返回对象，
- * 含 rootGroup/fieldTypeOf/operatorsOf/增删改/聚合 filter 等全部方法 */
+ * 含 rootGroup/fieldTypeOf/operatorsOf/增删改/聚合 filter 等全部方法。
+ * columns 用 getter 取 queryableColumns.value，保证列变化时子组件响应式刷新，
+ * 且 showForDisplay === false 的列不会出现在字段下拉中。 */
 provide(ADVANCED_FILTER_KEY, {
-  columns: props.columns,
+  get columns() {
+    return advApi.queryableColumns.value;
+  },
   optionsMap,
   loadingMap,
   api: advApi,

@@ -2,7 +2,6 @@
 import { computed, ref, shallowRef, type ComputedRef, type PropType, type Ref } from "vue";
 import type {
   Column,
-  EnumOptionsSource,
   FilterInfo,
   LoadDataFunc,
   PagedList,
@@ -49,7 +48,6 @@ const props = defineProps({
   resetButtonText: { type: String, default: "重置" },
   enableAdvancedFilter: { type: Boolean, default: false },
   advancedColumns: { type: Array as PropType<Column[]>, default: () => [] },
-  advancedOptionSources: { type: Object as PropType<Record<string, EnumOptionsSource>>, required: false },
   showQuickQuery: { type: Boolean, default: false },
   quickQueries: { type: Array as PropType<SavedQuery[]>, default: undefined },
   loadQuickQueryFun: { type: Function as PropType<() => Promise<SavedQuery[]>>, required: false },
@@ -114,7 +112,6 @@ const filterPanelProps = computed(() => ({
   resetButtonText: props.resetButtonText,
   enableAdvancedFilter: props.enableAdvancedFilter,
   advancedColumns: props.advancedColumns,
-  advancedOptionSources: props.advancedOptionSources,
   showQuickQuery: props.showQuickQuery,
   quickQueries: props.quickQueries,
   loadQuickQueryFun: props.loadQuickQueryFun,
