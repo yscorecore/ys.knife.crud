@@ -14,6 +14,7 @@ import type {
   ExportApiFunc,
   FilterInfo,
   LoadDataFunc,
+  Meta,
   MetaFunc,
   PageFunc,
   TableAction,
@@ -67,12 +68,13 @@ export interface YsTablePageProps {
   rowKey?: string;
   viewMode?: ViewMode;
   actions?: TableAction[];
+  /** 是否渲染整个查询区（filter 面板 + 右侧 filter-extra），默认 true；false 时整行不渲染、不占位 */
+  showFilter?: boolean;
   showSearch?: boolean;
   showReset?: boolean;
   searchButtonText?: string;
   resetButtonText?: string;
   enableAdvancedFilter?: boolean;
-  advancedColumns?: Column[];
   showQuickQuery?: boolean;
   quickQueries?: SavedQuery[];
   loadQuickQueryFun?: () => Promise<SavedQuery[]>;
@@ -169,12 +171,12 @@ export const YsTablePage = forwardRef<YsTablePageApi, YsTablePageProps>(
       rowKey = "id",
       viewMode = "table",
       actions = EMPTY_ACTIONS,
+      showFilter = true,
       showSearch = true,
       showReset = true,
       searchButtonText = "查询",
       resetButtonText = "重置",
       enableAdvancedFilter = false,
-      advancedColumns = EMPTY_COLUMNS,
       showQuickQuery = false,
       quickQueries,
       loadQuickQueryFun,
@@ -189,6 +191,12 @@ export const YsTablePage = forwardRef<YsTablePageApi, YsTablePageProps>(
     const tableRef = useRef<ComponentRef<typeof YsTable> | null>(null);
     const [table, setTable] = useState<TableApi | null>(null);
     const filterPanelRef = useRef<ComponentRef<typeof YsFilterPanel> | null>(null);
+
+    /** 高级查询字段：由 YsTable 从 metaFun 加载的列元数据同步而来，调用方无需重复传 advancedColumns */
+    const [advancedColumns, setAdvancedColumns] = useState<Column[]>(EMPTY_COLUMNS);
+    const handleMetaLoaded = useCallback((meta: Meta): void => {
+      setAdvancedColumns(meta.columns);
+    }, []);
 
     const attachTable = useCallback(
       (instance: ComponentRef<typeof YsTable> | null): void => {
@@ -317,6 +325,7 @@ export const YsTablePage = forwardRef<YsTablePageApi, YsTablePageProps>(
       <div className="yk-table-page">
         {/* filter 行：左侧面板占满剩余宽度，右侧 filter-extra 按内容宽度自适应；
             未传 filterExtra 时默认渲染 YsTableActionMenuButton，传空则 :empty 隐藏、filter 横向占满 */}
+        {showFilter && (
         <div className="yk-table-page__filter-row">
           <div className="yk-table-page__filter">
             <YsFilterPanel
@@ -348,6 +357,7 @@ export const YsTablePage = forwardRef<YsTablePageApi, YsTablePageProps>(
               : props.filterExtra}
           </div>
         </div>
+        )}
 
         <div className="yk-table-page__command">
           <YsCommandBar actions={actions} table={table}>
@@ -377,6 +387,7 @@ export const YsTablePage = forwardRef<YsTablePageApi, YsTablePageProps>(
             rowKey={rowKey}
             viewMode={viewMode}
             onDataLoaded={props.onDataLoaded}
+            onMetaLoaded={handleMetaLoaded}
             onUpdateViewMode={props.onUpdateViewMode}
             onUpdateShowCheckbox={props.onUpdateShowCheckbox}
             onUpdateColumnResizable={props.onUpdateColumnResizable}

@@ -27,8 +27,8 @@ import {
  */
 export interface AdvancedFilterProps {
   /** 可供选择的字段列表（通常直接传 Meta.columns）。
-   *  showForDisplay === false 的列会从字段下拉中隐藏；声明了 enumOptionsSource
-   *  的列在高级查询中按 enum 渲染。 */
+   *  showForDisplay === false 或 ignoreFilter === true 的列会从字段下拉中隐藏；
+   *  声明了 enumOptionsSource 的列在高级查询中按 enum 渲染。 */
   readonly columns: readonly Column[];
 }
 
@@ -133,9 +133,9 @@ export function useAdvancedFilter(props: AdvancedFilterProps): UseAdvancedFilter
     return map;
   }, [props.columns]);
 
-  /** 字段下拉可见的列：忽略 showForDisplay === false（缺省视为显示） */
+  /** 字段下拉可见的列：忽略 showForDisplay === false 与 ignoreFilter === true（缺省视为可查询） */
   const queryableColumns = useMemo(
-    () => props.columns.filter((c) => c.showForDisplay !== false),
+    () => props.columns.filter((c) => c.showForDisplay !== false && c.ignoreFilter !== true),
     [props.columns],
   );
 

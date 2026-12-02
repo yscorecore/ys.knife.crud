@@ -24,8 +24,8 @@ import "./advancedFilterPanel.css";
 
 export interface AdvancedFilterPanelProps {
   /** 可供查询的字段列表（通常直接传 Meta.columns）。
-   *  showForDisplay === false 的列会从字段下拉中隐藏；声明了 enumOptionsSource
-   *  的列按 enum 渲染并按需加载选项。 */
+   *  showForDisplay === false 或 ignoreFilter === true 的列会从字段下拉中隐藏；
+   *  声明了 enumOptionsSource 的列按 enum 渲染并按需加载选项。 */
   columns: Column[];
   /** 是否渲染内置「查询」按钮，默认 true */
   showSearch?: boolean;
@@ -244,7 +244,7 @@ export const YsAdvancedFilterPanel = forwardRef<
   );
 
   const contextValue: AdvancedFilterContext = {
-    // showForDisplay === false 的列不进入字段下拉
+    // showForDisplay === false / ignoreFilter === true 的列不进入字段下拉
     columns: advApi.queryableColumns,
     optionsMap,
     loadingMap,

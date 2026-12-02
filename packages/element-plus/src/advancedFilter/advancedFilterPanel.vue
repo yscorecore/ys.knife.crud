@@ -48,8 +48,8 @@ defineOptions({ name: "YsAdvancedFilterPanel" });
  */
 const props = defineProps({
   /** 可供查询的字段列表（通常直接传 Meta.columns）。
-   *  showForDisplay === false 的列会从字段下拉中隐藏；声明了 enumOptionsSource
-   *  的列按 enum 渲染并按需加载选项。 */
+   *  showForDisplay === false 或 ignoreFilter === true 的列会从字段下拉中隐藏；
+   *  声明了 enumOptionsSource 的列按 enum 渲染并按需加载选项。 */
   columns: { type: Array as PropType<Column[]>, required: true },
   /** 是否渲染内置「查询」按钮，默认 true */
   showSearch: { type: Boolean, default: true },
@@ -129,7 +129,7 @@ watch(
  * 避免每层显式透传多个 prop。api 字段直接传 composable 返回对象，
  * 含 rootGroup/fieldTypeOf/operatorsOf/增删改/聚合 filter 等全部方法。
  * columns 用 getter 取 queryableColumns.value，保证列变化时子组件响应式刷新，
- * 且 showForDisplay === false 的列不会出现在字段下拉中。 */
+ * 且 showForDisplay === false / ignoreFilter === true 的列不会出现在字段下拉中。 */
 provide(ADVANCED_FILTER_KEY, {
   get columns() {
     return advApi.queryableColumns.value;

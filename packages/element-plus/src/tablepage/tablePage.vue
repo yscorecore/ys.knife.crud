@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, shallowRef, type ComputedRef, type PropType, type Ref } from "vue";
 import type {
-  Column,
   FilterInfo,
   LoadDataFunc,
   PagedList,
@@ -42,12 +41,13 @@ const props = defineProps({
   rowKey: { type: String, default: "id" },
   viewMode: { type: String as PropType<ViewMode>, default: "table" },
   actions: { type: Array as PropType<TableAction[]>, default: () => [] },
+  /** 是否渲染整个查询区（filter 面板 + 右侧 filter-extra），默认 true；false 时整行不渲染、不占位 */
+  showFilter: { type: Boolean, default: true },
   showSearch: { type: Boolean, default: true },
   showReset: { type: Boolean, default: true },
   searchButtonText: { type: String, default: "查询" },
   resetButtonText: { type: String, default: "重置" },
   enableAdvancedFilter: { type: Boolean, default: false },
-  advancedColumns: { type: Array as PropType<Column[]>, default: () => [] },
   showQuickQuery: { type: Boolean, default: false },
   quickQueries: { type: Array as PropType<SavedQuery[]>, default: undefined },
   loadQuickQueryFun: { type: Function as PropType<() => Promise<SavedQuery[]>>, required: false },
@@ -111,7 +111,8 @@ const filterPanelProps = computed(() => ({
   searchButtonText: props.searchButtonText,
   resetButtonText: props.resetButtonText,
   enableAdvancedFilter: props.enableAdvancedFilter,
-  advancedColumns: props.advancedColumns,
+  // 高级查询字段直接用 YsTable 从 metaFun 加载的列元数据，避免调用方重复配置一份列
+  advancedColumns: tableRef.value?.meta?.columns ?? [],
   showQuickQuery: props.showQuickQuery,
   quickQueries: props.quickQueries,
   loadQuickQueryFun: props.loadQuickQueryFun,
@@ -144,7 +145,10 @@ defineExpose({
   <div class="yk-table-page">
     <!-- filter 行：左侧 filter 面板占满剩余宽度，右侧 filter-extra 插槽按内容宽度自适应。
          未传插槽时默认渲染 YsTableActionMenuButton；插槽内容为空时 :empty 隐藏右侧容器，filter 横向占满。 -->
-    <div class="yk-table-page__filter-row">
+    <div
+      v-if="props.showFilter"
+      class="yk-table-page__filter-row"
+    >
       <YsFilterPanel
         ref="filterPanelRef"
         class="yk-table-page__filter"

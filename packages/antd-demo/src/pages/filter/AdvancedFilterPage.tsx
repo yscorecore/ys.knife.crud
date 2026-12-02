@@ -14,7 +14,8 @@ interface PageProps {
   onBack: () => void;
 }
 
-/** 声明了 enumOptionsSource 的列在高级查询中按 enum 渲染（优先级高于 dataTypeName） */
+/** 声明了 enumOptionsSource 的列在高级查询中按 enum 渲染（优先级高于 dataTypeName）。
+ *  id 叠加 ignoreFilter: true：列仍正常展示，但不会进入高级查询的字段下拉。 */
 const advancedColumns = patchColumnList(meta.columns, (col) => {
   if (col.propertyPath === "name") {
     return {
@@ -25,6 +26,9 @@ const advancedColumns = patchColumnList(meta.columns, (col) => {
         { label: "Carol", value: "Carol" },
       ]),
     };
+  }
+  if (col.propertyPath === "id") {
+    return { ...col, ignoreFilter: true };
   }
 });
 
@@ -72,7 +76,7 @@ export function AdvancedFilterPage({ onBack }: PageProps) {
   return (
     <PageShell
       title="高级查询（树形 AND/OR 条件）"
-      hint="advancedColumns 由 demoData 的 meta.columns 经 patchColumnList 叠加 enumOptionsSource 而来；声明了该字段的列按 enum 渲染。高级模式下用户可自行增删条件行并任意嵌套 AND/OR，未填值的叶子与空组聚合时自动跳过。"
+      hint="advancedColumns 由 demoData 的 meta.columns 经 patchColumnList 叠加而来：name 声明 enumOptionsSource 后按 enum 渲染；id 叠加 ignoreFilter:true 后不会出现在字段下拉中（列本身仍正常展示）。高级模式下用户可自行增删条件行并任意嵌套 AND/OR，未填值的叶子与空组聚合时自动跳过。"
       onBack={onBack}
     >
       <h2 style={{ fontSize: 16, margin: "0 0 8px" }}>① YsFilterPanel + enableAdvancedFilter</h2>

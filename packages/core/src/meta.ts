@@ -11,6 +11,12 @@ export interface Column {
   description?: string | null;
   /** 是否在表格中显示；缺省视为 true */
   showForDisplay?: boolean;
+  /**
+   * 可选。是否禁止该字段作为查询条件：为 true 时高级查询的字段下拉中不出现该列
+   * （与 showForDisplay === false 一样被过滤），缺省 / null / false 视为可查询。
+   * 与 showForDisplay 相互独立——列可以正常展示在表格里，但不允许参与筛选。
+   */
+  ignoreFilter?: boolean | null;
   displayFormat?: string | null;
   isArray?: boolean;
   dataTypeName?: string;

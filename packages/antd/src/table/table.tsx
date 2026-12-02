@@ -18,6 +18,7 @@ import type {
   CustomColumnConfig,
   CustomConfig,
   DraftColumn,
+  Meta,
   PagedList,
   TableApi,
   TableProps as CoreTableProps,
@@ -89,6 +90,9 @@ export interface YsTableProps {
   viewMode?: ViewMode;
   /** 每次 dataFun 成功返回后触发，携带本次加载的分页结果 */
   onDataLoaded?: (paged: PagedList<unknown>) => void;
+  /** 列元数据加载完成（含 reload）后触发，携带本次加载的 Meta。
+   *  React 的 ref 句柄不是响应式的，父级需要据此重渲染才能拿到最新 meta。 */
+  onMetaLoaded?: (meta: Meta) => void;
   /** 视图模式切换时触发（父级传入 viewMode 时为受控） */
   onUpdateViewMode?: (mode: ViewMode) => void;
   /** 选择列显隐切换时触发（父级传入 showCheckbox 时为受控） */
@@ -332,6 +336,14 @@ export const YsTable = forwardRef<TableApi, YsTableProps>(function YsTable(props
   currentPageRef.current = currentPage;
   const onDataLoadedRef = useRef(props.onDataLoaded);
   onDataLoadedRef.current = props.onDataLoaded;
+  const onMetaLoadedRef = useRef(props.onMetaLoaded);
+  onMetaLoadedRef.current = props.onMetaLoaded;
+
+  /* meta 加载 / 重载完成后通知父级：React 的 ref 句柄不是响应式的，
+     父级依赖 meta 的派生数据（如高级查询字段）需要回调触发重渲染才能更新 */
+  useEffect(() => {
+    if (meta) onMetaLoadedRef.current?.(meta);
+  }, [meta]);
 
   /** 请求序号：并发加载时只应用最后一次结果，避免旧响应覆盖新数据 */
   const loadSeqRef = useRef(0);

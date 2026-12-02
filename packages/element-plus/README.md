@@ -149,12 +149,12 @@ All props of the three wrapped components are **flattened** onto `YsTablePage` (
 
 | Prop | Type | Default | Description |
 | --- | --- | --- | --- |
+| `showFilter` | `boolean` | `true` | Render the whole filter row (panel **and** the right-hand `filter-extra` slot). `false` → the row is not rendered and takes no space. |
 | `showSearch` | `boolean` | `true` | Render the built-in 查询 button. |
 | `showReset` | `boolean` | `true` | Render the built-in 重置 button. |
 | `searchButtonText` | `string` | `"查询"` | Search button text. |
 | `resetButtonText` | `string` | `"重置"` | Reset button text. |
-| `enableAdvancedFilter` | `boolean` | `false` | Enable switching to the built-in advanced-filter panel. |
-| `advancedColumns` | `Column[]` | `[]` | Fields available to the advanced filter (required when `enableAdvancedFilter`). Columns declaring `enumOptionsSource` render as enum with async options. |
+| `enableAdvancedFilter` | `boolean` | `false` | Enable switching to the built-in advanced-filter panel. Its fields come from the columns loaded by `metaFun` (no separate column list needed); columns declaring `enumOptionsSource` render as enum with async options, and columns with `ignoreFilter: true` are excluded from the field dropdown. |
 | `showQuickQuery` | `boolean` | `false` | Show saved-query tags in simple mode. |
 | `quickQueries` | `SavedQuery[]` | `undefined` | Saved-query list. `v-model:quick-queries`. |
 | `loadQuickQueryFun` | `() => Promise<SavedQuery[]>` | — | Async loader for saved queries (auto-called on mount). |
