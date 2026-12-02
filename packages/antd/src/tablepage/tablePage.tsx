@@ -1,6 +1,7 @@
 import {
   forwardRef,
   useCallback,
+  useEffect,
   useImperativeHandle,
   useRef,
   useState,
@@ -97,6 +98,11 @@ export interface YsTablePageProps {
   onUpdateColumnResizable?: (resizable: boolean) => void;
   /** 表头锁定开关切换回调（替代 update:stickyHeader 事件） */
   onUpdateStickyHeader?: (sticky: boolean) => void;
+  /** 内部 YsTable 实例就绪时回调（参数即 TableApi），实例重建时再次触发。
+   *  React 不追踪 ref.current 的赋值，消费方若把 ref.current.table 直接放进 JSX
+   *  会一直拿到 null；用它把 table 存进 state 即可安全驱动依赖 table 的渲染，
+   *  如自定义 filterExtra 里的 YsTableActionMenuButton。 */
+  onTableApiChange?: (api: TableApi) => void;
 
   /** filterPanel 默认插槽：查询条件子项 */
   children?: ReactNode;
@@ -210,6 +216,14 @@ export const YsTablePage = forwardRef<YsTablePageApi, YsTablePageProps>(
       (): TableApi | null => tableRef.current as unknown as TableApi | null,
       [],
     );
+
+    /** table 实例就绪 / 重建后抛给外部：ref 赋值不会触发父级重渲染，
+     *  消费方需通过回调把 TableApi 放进自己的 state 才能安全渲染依赖它的内容 */
+    const onTableApiChangeRef = useRef(props.onTableApiChange);
+    onTableApiChangeRef.current = props.onTableApiChange;
+    useEffect(() => {
+      if (table) onTableApiChangeRef.current?.(table);
+    }, [table]);
 
     /** 选中变化版本号：强制本组件重渲染。
      *  React 的 ref 句柄不是响应式的——命令栏内置选中条读取 table.selectedRows，

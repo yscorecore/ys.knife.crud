@@ -13,6 +13,9 @@ export default defineConfig({
       insertTypesEntry: true,
       include: ["src/**/*.ts", "src/**/*.vue"],
       exclude: ["src/**/__tests__/**", "src/**/*.test.ts"],
+      // 不要把手写路径别名改写进产物 d.ts：默认会把 @ys-knife-crud/core 解析成
+      // ../../packages/core/src/index.ts，消费方拿到的是残缺类型（包外不存在该文件）
+      pathsToAliases: false,
     }),
   ],
   build: {
