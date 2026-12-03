@@ -1,6 +1,6 @@
 {
   "name": "@ys-knife-crud/taro",
-  "version": "0.0.27",
+  "version": "0.0.28",
   "description": "Taro + Vue 3 WeChat mini-program components for ys.knife.crud",
   "type": "module",
   "main": "./src/index.ts",
