@@ -24,7 +24,7 @@ import type {
   TableProps as CoreTableProps,
   ViewMode,
 } from "@ys-knife-crud/core";
-import { formatCellValue, formatColumnHeader } from "@ys-knife-crud/core";
+import { formatColumnHeader } from "@ys-knife-crud/core";
 import {
   isEnabled,
   useCustomConfig,
@@ -681,13 +681,19 @@ export const YsTable = forwardRef<TableApi, YsTableProps>(function YsTable(props
     const align = col.align;
     return {
       key: col.propertyPath,
-      dataIndex: col.propertyPath,
+      // antd v4 支持数组 dataIndex 做嵌套取值（record.a.b.c），
+      // 但 key 始终保持完整 propertyPath 字符串——列设置/列宽持久化/导出寻址都以它为 key
+      dataIndex: col.propertyPath.includes(".")
+        ? col.propertyPath.split(".")
+        : col.propertyPath,
       title: formatColumnHeader(col),
       width,
       ellipsis: true,
       render: col.render || col.formatter
         ? (value: unknown, record: RowRecord) => {
-            const formatted = formatCellValue(col, record);
+            // value 由 antd 按 dataIndex（数组形式已支持嵌套路径）自动取好，
+            // 这里只套 formatter，不再调 formatCellValue 重复取值
+            const formatted = col.formatter ? col.formatter(record, value, col) : value;
             return renderCell(col.render ? col.render(record, value, formatted, col) : formatted);
           }
         : (value: unknown) => renderCell(value),

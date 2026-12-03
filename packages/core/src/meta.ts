@@ -106,14 +106,31 @@ export type CellRenderer = (
 ) => unknown;
 
 /**
+ * 按 "." 路径深入取值；任一级为 null/undefined 即返回 undefined。
+ * 顶层字段（不含 "."）直接浅取，零额外开销。
+ * 导出方便 antd / element-plus 等 UI 层做同样的嵌套取值，避免各包各写一份。
+ */
+export function getValueByPath(
+  record: Record<string, unknown>,
+  path: string,
+): unknown {
+  if (!path.includes(".")) return record[path];
+  return path.split(".").reduce<unknown>((obj, key) => {
+    if (obj === null || obj === undefined) return undefined;
+    return (obj as Record<string, unknown>)[key];
+  }, record);
+}
+
+/**
  * 单元格取值：列声明了 formatter 时用其返回值，否则取原始值。
  * 表格展示、导出 Excel 与「收集数据」格式化共用，避免各处逻辑漂移。
+ * 支持 propertyPath 含 "." 的嵌套导航属性（如 "stockOut.orgCode"）。
  * 需要按列批量套用格式化时，用 patchColumns 在 metaFun 外层加工，
  * 而不是注册全局默认 formatter（库内不维护任何全局格式化状态）。
  */
 export function formatCellValue(column: Column, row: unknown): unknown {
   const record = row as Record<string, unknown>;
-  const value = record[column.propertyPath] ?? null;
+  const value = getValueByPath(record, column.propertyPath) ?? null;
   return column.formatter ? column.formatter(row, value, column) : value;
 }
 

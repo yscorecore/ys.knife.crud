@@ -8,7 +8,7 @@ import type {
   TableProps as CoreTableProps,
   ViewMode,
 } from "@ys-knife-crud/core";
-import { formatCellValue, formatColumnHeader } from "@ys-knife-crud/core";
+import { formatColumnHeader, getValueByPath } from "@ys-knife-crud/core";
 import { useDefault, useRowActions, useSelection, visibleActions, isEnabled } from "@ys-knife-crud/vue";
 import ExportExcelDialog from "./exportExcelDialog.vue";
 import CollectDataDialog from "./collectDataDialog.vue";
@@ -474,10 +474,12 @@ function openCollectDialog(options?: CollectOpenOptions): void {
 }
 
 /** 单元格内容：列 render 优先，缺省用格式化值。
- *  列无 render/formatter 时不进此函数（走 el-table 默认的 propertyPath 取值） */
+ *  el-table 的 prop 只做浅取不支持点号拆解，
+ *  所有 propertyPath 含 "." 的列强制走插槽由这里深入取值。
+ *  value 已取好，直接套 formatter——不再调 formatCellValue 避免重复取值 */
 function cellContent(col: Column, row: Record<string, unknown>): unknown {
-  const value = row[col.propertyPath];
-  const formatted = formatCellValue(col, row);
+  const value = getValueByPath(row, col.propertyPath);
+  const formatted = col.formatter ? col.formatter(row, value, col) : value;
   if (col.render) return col.render(row, value, formatted, col);
   return formatted;
 }
@@ -621,13 +623,15 @@ const tableApi: TableApi = {
           <el-table-column v-if="currentShowCheckbox" type="selection" width="48" />
           <!-- 数据列：col.render 优先（返回字符串/VNode 均可，经函数式组件呈现），
                缺省时用 col.formatter 的文本值，都没有则走默认的 propertyPath 取值显示。
+               嵌套导航属性（propertyPath 含 "."）强制走插槽——el-table 的 prop 只做浅取
+               不支持点号拆解，必须由 cellContent 里的 getValueByPath 深入取值。
                resizable 跟随列宽拖动开关（el-table-column 默认 true，需显式透传才能关）。
                未配置宽度的列给 min-width：列多到放不下时由 el-table 自己算出总宽并出横向滚动条 -->
           <el-table-column v-for="col in columns" :key="col.propertyPath" :prop="col.propertyPath"
             :label="formatColumnHeader(col)" :align="col.align ?? undefined" header-align="center"
             :width="col.width" :min-width="col.width ? undefined : DEFAULT_COLUMN_WIDTH"
             :resizable="currentColumnResizable" show-overflow-tooltip>
-            <template v-if="col.render || col.formatter" #default="{ row }">
+            <template v-if="col.render || col.formatter || col.propertyPath.includes('.')" #default="{ row }">
               <component :is="() => cellContent(col, row)" />
             </template>
           </el-table-column>

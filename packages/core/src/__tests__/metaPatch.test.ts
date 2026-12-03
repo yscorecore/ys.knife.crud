@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import {
   constMetaFunc,
   formatCellValue,
+  getValueByPath,
   patchColumns,
   patchMetaFunc,
   type Column,
@@ -33,6 +34,56 @@ describe("formatCellValue", () => {
         `${(row as { status: number }).status}|${value}|${col.propertyPath}`,
     };
     expect(formatCellValue(column, { status: 3 })).toBe("3|3|status");
+  });
+
+  it("嵌套 propertyPath（导航属性）正确深入取值", () => {
+    const column: Column = { propertyPath: "stockOut.orgCode" };
+    const row = { stockOut: { orgCode: "46020201", date: "2026-07-05" } };
+    expect(formatCellValue(column, row)).toBe("46020201");
+  });
+
+  it("嵌套路径 + formatter：value 参数是深入取到的正确值", () => {
+    const column: Column = {
+      propertyPath: "stockOut.isNutritious",
+      formatter: (_row, value) => (value ? "是" : "否"),
+    };
+    const row = { stockOut: { isNutritious: true } };
+    expect(formatCellValue(column, row)).toBe("是");
+    const row2 = { stockOut: { isNutritious: false } };
+    expect(formatCellValue(column, row2)).toBe("否");
+  });
+
+  it("嵌套父对象为 null 时返回 null（不抛错）", () => {
+    const column: Column = { propertyPath: "stockOut.orgCode" };
+    expect(formatCellValue(column, { stockOut: null })).toBeNull();
+    expect(formatCellValue(column, {})).toBeNull();
+    expect(formatCellValue(column, { stockOut: {} })).toBeNull();
+  });
+});
+
+describe("getValueByPath", () => {
+  it("顶层字段直接浅取，零额外开销", () => {
+    expect(getValueByPath({ name: "Alice" }, "name")).toBe("Alice");
+    expect(getValueByPath({ name: undefined }, "name")).toBeUndefined();
+  });
+
+  it("含单级点号路径", () => {
+    expect(getValueByPath({ stockOut: { orgCode: "A" } }, "stockOut.orgCode")).toBe("A");
+  });
+
+  it("含多级点号路径", () => {
+    expect(getValueByPath({ a: { b: { c: 42 } } }, "a.b.c")).toBe(42);
+  });
+
+  it("中间节点为 null 时返回 undefined 不抛错", () => {
+    expect(getValueByPath({ a: null }, "a.b")).toBeUndefined();
+    expect(getValueByPath({ a: undefined }, "a.b.c")).toBeUndefined();
+  });
+
+  it("末级值为 0 / 空串 / false 时原样返回（不误判为不存在）", () => {
+    expect(getValueByPath({ a: { b: 0 } }, "a.b")).toBe(0);
+    expect(getValueByPath({ a: { b: "" } }, "a.b")).toBe("");
+    expect(getValueByPath({ a: { b: false } }, "a.b")).toBe(false);
   });
 });
 
