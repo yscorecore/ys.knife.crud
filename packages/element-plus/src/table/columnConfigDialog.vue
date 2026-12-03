@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { toRef, type PropType } from "vue";
+import { ref, toRef, type PropType } from "vue";
 import type { Meta, CustomConfigProps } from "@ys-knife-crud/core";
 import { useCustomConfig } from "@ys-knife-crud/vue";
 
@@ -65,6 +65,60 @@ const {
   saveConfigDialog,
 } = useCustomConfig(customConfigProps, toRef(props, "meta"));
 
+/* ---------------- 工具栏：全选 / 反选 / 清空 ---------------- */
+
+/** 批量设置草稿列显隐（true=全选，false=清空） */
+function setAllVisible(visible: boolean): void {
+  draftColumns.value = draftColumns.value.map((d) => ({ ...d, visible }));
+}
+
+/** 反选：逐项取反当前显隐 */
+function invertVisible(): void {
+  draftColumns.value = draftColumns.value.map((d) => ({ ...d, visible: !d.visible }));
+}
+
+/* ---------------- 拖动排序 ---------------- */
+
+/** 拖动源行下标；null 表示未在拖动 */
+const dragIndex = ref<number | null>(null);
+/** 当前拖到的目标行下标（用于高亮落点） */
+const dragOverIndex = ref<number | null>(null);
+
+function onDragStart(index: number, event: DragEvent): void {
+  dragIndex.value = index;
+  if (event.dataTransfer) {
+    event.dataTransfer.effectAllowed = "move";
+    event.dataTransfer.setData("text/plain", String(index));
+  }
+}
+
+function onDragOver(index: number): void {
+  if (dragIndex.value !== null && dragOverIndex.value !== index) dragOverIndex.value = index;
+}
+
+/** 行内子元素间移动也会触发 dragleave；只有真正离开整行才清落点高亮 */
+function onDragLeave(index: number, event: DragEvent): void {
+  const row = event.currentTarget as HTMLElement | null;
+  if (row && row.contains(event.relatedTarget as Node | null)) return;
+  if (dragOverIndex.value === index) dragOverIndex.value = null;
+}
+
+function onDragEnd(): void {
+  dragIndex.value = null;
+  dragOverIndex.value = null;
+}
+
+/** 把拖动源行插到目标行位置（目标行及之后顺延） */
+function onDrop(index: number): void {
+  const from = dragIndex.value;
+  onDragEnd();
+  if (from === null || from === index) return;
+  const next = [...draftColumns.value];
+  const [moved] = next.splice(from, 1);
+  next.splice(index, 0, moved!);
+  draftColumns.value = next;
+}
+
 /* ---------------- 暴露 API ----------------
  * 对外只暴露父组件（Table）需要的最小接口，面板内部状态（draftColumns、
  * configDialogVisible 等）不外泄。字段在前，函数在后。 */
@@ -88,7 +142,27 @@ defineExpose({
     width="480px"
   >
     <div class="col-config-list">
-      <div v-for="(d, i) in draftColumns" :key="d.propertyPath" class="col-config-row">
+      <div class="col-config-toolbar">
+        <el-button size="small" @click="setAllVisible(true)">全选</el-button>
+        <el-button size="small" @click="invertVisible">反选</el-button>
+        <el-button size="small" @click="setAllVisible(false)">清空</el-button>
+      </div>
+      <div
+        v-for="(d, i) in draftColumns"
+        :key="d.propertyPath"
+        class="col-config-row"
+        :class="{ 'is-dragging': dragIndex === i, 'is-drag-over': dragOverIndex === i }"
+        @dragover.prevent="onDragOver(i)"
+        @dragleave="onDragLeave(i, $event)"
+        @drop.prevent="onDrop(i)"
+      >
+        <span
+          class="col-config-handle"
+          draggable="true"
+          title="拖动调整顺序"
+          @dragstart="onDragStart(i, $event)"
+          @dragend="onDragEnd"
+        >⋮⋮</span>
         <el-checkbox v-model="d.visible" class="col-config-name">{{ d.displayName }}</el-checkbox>
         <el-input v-model="d.width" class="col-config-width" placeholder="宽度(如 120)" size="small" />
         <el-button link type="primary" :disabled="i === 0" @click="moveDraft(i, -1)">上移</el-button>
@@ -117,12 +191,41 @@ defineExpose({
   overflow-y: auto;
   overscroll-behavior: contain;
 }
+/* 顶部工具栏：全选 / 反选 / 清空 */
+.col-config-toolbar {
+  display: flex;
+  gap: 8px;
+  padding-bottom: 8px;
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: #fff;
+}
+/* 拖动排序手柄 */
+.col-config-handle {
+  flex: 0 0 auto;
+  cursor: grab;
+  user-select: none;
+  color: #c0c4cc;
+  letter-spacing: -2px;
+  line-height: 1;
+}
+.col-config-handle:active {
+  cursor: grabbing;
+}
 .col-config-row {
   display: flex;
   align-items: center;
   gap: 8px;
   padding: 6px 0;
   border-bottom: 1px solid #f0f0f0;
+}
+/* 拖动中的行半透明；落点行顶部高亮一条线 */
+.col-config-row.is-dragging {
+  opacity: 0.5;
+}
+.col-config-row.is-drag-over {
+  box-shadow: inset 0 2px 0 var(--el-color-primary, #409eff);
 }
 .col-config-name {
   flex: 1;

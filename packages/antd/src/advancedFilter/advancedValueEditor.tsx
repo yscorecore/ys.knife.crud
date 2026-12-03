@@ -210,6 +210,7 @@ export function YsAdvancedValueEditor(props: AdvancedValueEditorProps) {
   } else if (props.fieldType === "date") {
     editor = (
       <DatePicker
+        style={{ width: "100%" }}
         value={typeof raw === "string" ? moment(raw) : null}
         format={valueFormat}
         onChange={(_date, dateString) => emit(dateString || null)}
@@ -220,6 +221,7 @@ export function YsAdvancedValueEditor(props: AdvancedValueEditorProps) {
   } else if (props.fieldType === "boolean") {
     editor = (
       <Select
+        style={{ width: "100%" }}
         value={boolValue as unknown as string | undefined}
         options={boolOptions.map((opt) => ({
           label: opt.label,
@@ -234,6 +236,7 @@ export function YsAdvancedValueEditor(props: AdvancedValueEditorProps) {
     editor = (
       <Select
         mode="multiple"
+        style={{ width: "100%" }}
         value={multiValue as (string | number)[]}
         options={selectOptions}
         onChange={(v: (string | number)[]) => emit(v)}
@@ -245,6 +248,7 @@ export function YsAdvancedValueEditor(props: AdvancedValueEditorProps) {
   } else {
     editor = (
       <Select
+        style={{ width: "100%" }}
         value={enumValue as unknown as string | number | undefined}
         options={selectOptions}
         onChange={(v: string | number) => emit(v ?? null)}
