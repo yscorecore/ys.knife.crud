@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { Button, DatePicker, Input, InputNumber, Popover, Select } from "antd";
 import type { Moment } from "moment";
 import moment from "moment";
-import { Operator } from "@ys-knife-crud/core";
+import { Operator, RELATIVE_DATE_PRESETS, isRelativeDateOperator } from "@ys-knife-crud/core";
 import type {
   AdvancedFieldType,
   AdvancedOperator,
@@ -94,7 +94,26 @@ export function YsAdvancedValueEditor(props: AdvancedValueEditorProps) {
 
   let editor: ReactNode;
 
-  if (props.fieldType === "string" && isMulti) {
+  if (props.fieldType === "date" && isRelativeDateOperator(props.op)) {
+    const relative = raw && typeof raw === "object" ? raw as { preset?: string; days?: number } : {};
+    editor = (
+      <div className="yk-advanced-value-editor__relative">
+        <Select
+          aria-label="相对日期"
+          value={relative.preset}
+          options={[...RELATIVE_DATE_PRESETS]}
+          placeholder="选择相对日期"
+          style={{ minWidth: 120 }}
+          onChange={(preset: string) => emit(preset === "recent_days" ? { preset, days: 7 } : { preset })}
+        />
+        {relative.preset === "recent_days" && <>
+          <InputNumber aria-label="最近天数" value={relative.days} min={1} step={1}
+            style={{ width: 90 }} onChange={(days) => emit({ preset: "recent_days", days })} />
+          <span>天</span>
+        </>}
+      </div>
+    );
+  } else if (props.fieldType === "string" && isMulti) {
     editor = (
       <Select
         mode="tags"

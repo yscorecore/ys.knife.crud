@@ -2,6 +2,7 @@
 import { computed, ref, type PropType } from "vue";
 import type { AdvancedFieldType, AdvancedOperator, EnumOption } from "@ys-knife-crud/core";
 import dayjs from "dayjs";
+import { RELATIVE_DATE_PRESETS, isRelativeDateOperator } from "@ys-knife-crud/core";
 
 /**
  * YsAdvancedValueEditor：高级查询条件行里的「值」控件。
@@ -43,6 +44,15 @@ const props = defineProps({
 const emit = defineEmits<{
   (e: "update:modelValue", value: unknown): void;
 }>();
+
+const relativeValue = computed<{ preset?: string; days?: number }>(() =>
+  props.modelValue && typeof props.modelValue === "object" ? props.modelValue : {});
+function changeRelativePreset(preset: string): void {
+  emit("update:modelValue", preset === "recent_days" ? { preset, days: 7 } : { preset });
+}
+function changeRelativeDays(days: number | undefined): void {
+  emit("update:modelValue", { preset: "recent_days", days });
+}
 
 /** 是否区间操作符（Between/NotBetween） */
 const isRange = computed(() => props.op === "between" || props.op === "not_between");
@@ -172,9 +182,20 @@ function applyRecentDays(): void {
 </script>
 
 <template>
+  <div v-if="fieldType === 'date' && isRelativeDateOperator(op)" class="yk-advanced-value-editor yk-advanced-value-editor--relative">
+    <el-select :model-value="relativeValue.preset" aria-label="相对日期" placeholder="选择相对日期"
+      style="width: 130px" @update:model-value="changeRelativePreset">
+      <el-option v-for="option in RELATIVE_DATE_PRESETS" :key="option.value" :label="option.label" :value="option.value" />
+    </el-select>
+    <template v-if="relativeValue.preset === 'recent_days'">
+      <el-input-number :model-value="relativeValue.days" aria-label="最近天数" :min="1" :step="1"
+        :controls="false" style="width: 90px" @update:model-value="changeRelativeDays" />
+      <span>天</span>
+    </template>
+  </div>
   <!-- string：多值用可手输的多选下拉，单值用输入框 -->
   <el-select
-    v-if="fieldType === 'string' && isMulti"
+    v-else-if="fieldType === 'string' && isMulti"
     v-model="multiValue"
     class="yk-advanced-value-editor"
     multiple
@@ -293,6 +314,13 @@ function applyRecentDays(): void {
 </template>
 
 <style scoped>
+.yk-advanced-value-editor--relative {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
 .yk-advanced-value-editor {
   width: 100%;
 }

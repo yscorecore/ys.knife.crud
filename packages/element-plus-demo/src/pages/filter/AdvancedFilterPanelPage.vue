@@ -1,11 +1,11 @@
 <script setup lang="ts">
-import { ref } from "vue";
+import { ref, watch } from "vue";
 import {
   type Column,
   type EnumOption,
   type FilterInfo,
 } from "@ys-knife-crud/core";
-import { YsAdvancedFilterPanel } from "@ys-knife-crud/element-plus";
+import { YsAdvancedFilterPanel, type SavedQuery } from "@ys-knife-crud/element-plus";
 import DemoPageLayout from "../shared/DemoPageLayout.vue";
 
 defineEmits<{
@@ -13,9 +13,20 @@ defineEmits<{
 }>();
 
 /** panel ref：经 expose 拿聚合后的 filter（FilterInfo）与 reset */
-const panelRef = ref<{ filter: FilterInfo; reset: () => void } | null>(null);
+const panelRef = ref<{ filter: FilterInfo; reset: () => void; restoreSavedQuery: (query: SavedQuery) => void } | null>(null);
 
-/** 最近一次查询时捕获的 FilterInfo（toString 展示用） */
+const savedQueriesKey = "ys-knife-crud:element-plus:relative-date-demo";
+function loadSavedQueries(): SavedQuery[] {
+  try {
+    const value: unknown = JSON.parse(window.localStorage.getItem(savedQueriesKey) ?? "[]");
+    return Array.isArray(value) ? value : [];
+  } catch { return []; }
+}
+const savedQueries = ref<SavedQuery[]>(loadSavedQueries());
+watch(savedQueries, (queries) => {
+  window.localStorage.setItem(savedQueriesKey, JSON.stringify(queries));
+});
+
 const lastFilterString = ref<string>("");
 
 /**
@@ -92,18 +103,22 @@ function onReset(): void {
     hint="只传 Column[]，终端用户自行增删条件行并任意嵌套 AND/OR 组合（如 `(a) and ((b) or (c))`，外层 AND 内层 OR）：字段（按列元数据）+ 操作符（按字段类型过滤）+ 值（string 输入框/多值标签，number 数字框/区间，date 日期/日期区间，boolean 是/否，enum 异步下拉）；每个分组顶部有「+ 条件」「+ 嵌套组」入口，level > 0 的组可删；未填值的叶子与空组聚合时自动跳过；单子项透传避免多余括号。字段下拉已按列元数据过滤：secret（showForDisplay:false）与 email（ignoreFilter:true）都不会出现，后者只是禁止查询，不影响列在表格中展示。"
     @back="$emit('back')"
   >
+    <p>选择「创建时间 → 在指定范围内／不在指定范围内」。保存后刷新页面仍可回显范围类型和天数，具体日期在点击查询时计算。</p>
     <ys-advanced-filter-panel
       ref="panelRef"
+      v-model:saved-queries="savedQueries"
       :columns="columns"
       @search="onSearch"
       @reset="onReset"
     />
 
+    <div v-if="savedQueries.length" style="margin-top: 12px">
+      已保存（点击回显，再点击查询）：
+      <el-button v-for="query in savedQueries" :key="query.id" @click="panelRef?.restoreSavedQuery(query); lastFilterString = ''">{{ query.name }}</el-button>
+    </div>
+
     <div style="margin-top: 16px; line-height: 1.8">
-      <p>
-        当前实时聚合的 FilterInfo：
-        <code>{{ panelRef?.filter?.toString() || "(empty)" }}</code>
-      </p>
+      <p v-if="!lastFilterString">尚未查询，选择范围后点击「查询」。</p>
       <p v-if="lastFilterString">
         上次查询时提交的 FilterInfo：<code>{{ lastFilterString }}</code>
       </p>

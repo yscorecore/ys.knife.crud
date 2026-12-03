@@ -45,3 +45,10 @@
   color: var(--ant-color-text-secondary, #8c8c8c);
   flex: 0 0 auto;
 }
+
+.yk-advanced-value-editor__relative {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}

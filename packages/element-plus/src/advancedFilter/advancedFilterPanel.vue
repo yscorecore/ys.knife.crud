@@ -140,7 +140,7 @@ provide(ADVANCED_FILTER_KEY, {
 } satisfies AdvancedFilterContext);
 
 function onSearch(): void {
-  emit("search", filterInfo.value);
+  emit("search", advApi.buildFilter());
 }
 
 function onReset(): void {
@@ -206,8 +206,10 @@ function confirmSaveQuery(): void {
     ElMessage.warning("当前存在未填值的条件行（标红），保存的预设可能不完整");
   }
   const snapshot = JSON.parse(JSON.stringify(rootGroup.value)) as AdvancedConditionGroup;
+  let id: string;
+  do { id = `sq-${++savedSeq}`; } while (savedQueriesState.value.some((query) => query.id === id));
   const newQuery: SavedQuery = {
-    id: `sq-${++savedSeq}`,
+    id,
     name,
     description: saveQueryDesc.value.trim(),
     group: snapshot,
@@ -216,9 +218,14 @@ function confirmSaveQuery(): void {
   saveDialogVisible.value = false;
 }
 
-/** 应用已存查询：深拷贝保存的 group 覆盖 rootGroup，并立即触发查询 */
-function applySavedQuery(sq: SavedQuery): void {
+/** 仅回显条件表达式；日期在显式查询时计算。 */
+function restoreSavedQuery(sq: SavedQuery): void {
   rootGroup.value = JSON.parse(JSON.stringify(sq.group)) as AdvancedConditionGroup;
+}
+
+/** 快速查询：回显并按点击时的日期执行查询。 */
+function applySavedQuery(sq: SavedQuery): void {
+  restoreSavedQuery(sq);
   onSearch();
 }
 
@@ -235,6 +242,7 @@ defineExpose({
   },
   reset: onReset,
   openSaveDialog,
+  restoreSavedQuery,
   applySavedQuery,
   removeSavedQuery,
   get savedQueries(): SavedQuery[] {

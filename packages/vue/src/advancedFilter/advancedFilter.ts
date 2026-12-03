@@ -1,4 +1,5 @@
-import { computed, ref } from "vue";
+import { buildRelativeDateFilter, isRelativeDateOperator, isRelativeDateValue } from "@ys-knife-crud/core";
+import { computed, ref, toRef } from "vue";
 import { FilterInfo, Operator, con, emptyFilter, filter } from "@ys-knife-crud/core";
 import type { FilterInfo as FilterInfoType } from "@ys-knife-crud/core";
 import type {
@@ -83,6 +84,7 @@ export function useAdvancedFilter(props: AdvancedFilterProps) {
   function emptyValue(type: AdvancedFieldType, op: AdvancedOperator): unknown {
     // 为空 / 不为空不需要值
     if (isNullOperator(op)) return null;
+    if (isRelativeDateOperator(op)) return { preset: "recent_days", days: 7 };
     if (isRangeOperator(op)) return [null, null];
     if (isMultiValueOperator(op)) return [];
     // boolean/string/number/date 单值统一 null，由 UI 层控件解释
@@ -227,6 +229,7 @@ export function useAdvancedFilter(props: AdvancedFilterProps) {
     if (isNullOperator(row.op)) return false;
     const type = fieldTypeOf(row.propertyPath);
     const v = row.value;
+    if (isRelativeDateOperator(row.op)) return type !== "date" || !isRelativeDateValue(v);
 
     if (isRangeOperator(row.op)) {
       if (!Array.isArray(v) || v.length !== 2) return true;
@@ -259,7 +262,11 @@ export function useAdvancedFilter(props: AdvancedFilterProps) {
   }
 
   /** 把单行 leaf 编辑态模型构造成 FilterInfo；未填值返回 null */
-  function buildConditionFilter(row: AdvancedCondition): FilterInfoType | null {
+  function buildConditionFilter(row: AdvancedCondition, now: Date): FilterInfoType | null {
+    if (isRelativeDateOperator(row.op)) {
+      if (fieldTypeOf(row.propertyPath) !== "date") return null;
+      return buildRelativeDateFilter(row.propertyPath, row.value, now, row.op === "not_in_relative_date") as unknown as FilterInfoType | null;
+    }
     if (isConditionEmpty(row)) return null;
     // 为空 / 不为空：按字段类型翻译
     if (row.op === "is_null") {
@@ -324,10 +331,10 @@ export function useAdvancedFilter(props: AdvancedFilterProps) {
    * 跨包 dts 解析时 FilterInfo protected 字段会被剥离，createAnd/createOr 返回值
    * 与 FilterInfo 结构比较失败，用 as unknown as FilterInfo 显式绕过（运行时兼容）。
    */
-  function buildNodeFilter(node: AdvancedConditionNode): FilterInfoType | null {
+  function buildNodeFilter(node: AdvancedConditionNode, now: Date): FilterInfoType | null {
     if (isConditionGroup(node)) {
       const items = node.children
-        .map(buildNodeFilter)
+        .map((child) => buildNodeFilter(child, now))
         .filter((f): f is FilterInfoType => f !== null);
       if (items.length === 0) return null;
       // noUncheckedIndexedAccess 让 items[0] 含 undefined；length 已 ≥1，用 ! 收窄
@@ -341,13 +348,17 @@ export function useAdvancedFilter(props: AdvancedFilterProps) {
         ...(items as unknown as FilterInfo[]),
       ) as unknown as FilterInfoType;
     }
-    return buildConditionFilter(node);
+    return buildConditionFilter(node, now);
   }
 
-  const filterInfo = computed<FilterInfoType>(() => {
-    const f = buildNodeFilter(rootGroup.value);
+  /** Resolve the entire tree against one current local time, including saved presets. */
+  function buildFilter(): FilterInfoType {
+    const f = buildNodeFilter(rootGroup.value, new Date());
     return f ?? (emptyFilter() as unknown as FilterInfoType);
-  });
+  }
+
+  // Getter ref intentionally resolves relative dates on every read, without caching.
+  const filterInfo = toRef(buildFilter);
 
   /** 重置：重建 root group（AND + 1 空叶） */
   function reset(): void {
@@ -370,6 +381,7 @@ export function useAdvancedFilter(props: AdvancedFilterProps) {
     isConditionEmpty,
     isConditionGroup,
     filter: filterInfo,
+    buildFilter,
     reset,
   };
 }

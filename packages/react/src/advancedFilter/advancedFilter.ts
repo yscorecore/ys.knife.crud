@@ -1,3 +1,4 @@
+import { buildRelativeDateFilter, isRelativeDateOperator, isRelativeDateValue } from "@ys-knife-crud/core";
 import { useCallback, useMemo, useRef, useState } from "react";
 import { FilterInfo, Operator, con, emptyFilter, filter as filterFn } from "@ys-knife-crud/core";
 import type { FilterInfo as FilterInfoType } from "@ys-knife-crud/core";
@@ -37,7 +38,7 @@ export type AdvancedRangeValue = [unknown, unknown] | null;
 
 export interface UseAdvancedFilterResult {
   rootGroup: AdvancedConditionGroup;
-  /** 字段下拉可见的列：忽略 showForDisplay === false（缺省视为显示） */
+  /** 字段下拉可见的列：忽略 showForDisplay === false 与 ignoreFilter === true（缺省视为可查询） */
   queryableColumns: Column[];
   fieldTypeOf: (propertyPath: string) => AdvancedFieldType;
   operatorsOf: (propertyPath: string) => AdvancedOperator[];
@@ -49,7 +50,10 @@ export interface UseAdvancedFilterResult {
   setGroupCombinator: (groupId: string, comb: AdvancedCombinator) => void;
   isConditionEmpty: (row: AdvancedCondition) => boolean;
   isConditionGroup: (node: AdvancedConditionNode) => node is AdvancedConditionGroup;
-  filter: FilterInfoType;
+  readonly filter: FilterInfoType;
+  buildFilter: () => FilterInfoType;
+  /** 整体替换条件树（内部深拷贝后 setState），供恢复已存查询等场景使用 */
+  restoreGroup: (group: AdvancedConditionGroup) => void;
   reset: () => void;
 }
 
@@ -153,6 +157,7 @@ export function useAdvancedFilter(props: AdvancedFilterProps): UseAdvancedFilter
   /** 按字段类型 + 操作符生成初始空值 */
   function emptyValue(type: AdvancedFieldType, op: AdvancedOperator): unknown {
     if (isNullOperator(op)) return null;
+    if (isRelativeDateOperator(op)) return { preset: "recent_days", days: 7 };
     if (isRangeOperator(op)) return [null, null];
     if (isMultiValueOperator(op)) return [];
     void type;
@@ -255,6 +260,7 @@ export function useAdvancedFilter(props: AdvancedFilterProps): UseAdvancedFilter
       if (isNullOperator(row.op)) return false;
       const type = fieldTypeOf(row.propertyPath);
       const v = row.value;
+      if (isRelativeDateOperator(row.op)) return type !== "date" || !isRelativeDateValue(v);
 
       if (isRangeOperator(row.op)) {
         if (!Array.isArray(v) || v.length !== 2) return true;
@@ -279,7 +285,11 @@ export function useAdvancedFilter(props: AdvancedFilterProps): UseAdvancedFilter
   );
 
   /** 把单行 leaf 编辑态模型构造成 FilterInfo；未填值返回 null */
-  function buildConditionFilter(row: AdvancedCondition): FilterInfoType | null {
+  function buildConditionFilter(row: AdvancedCondition, now: Date): FilterInfoType | null {
+    if (isRelativeDateOperator(row.op)) {
+      if (fieldTypeOf(row.propertyPath) !== "date") return null;
+      return buildRelativeDateFilter(row.propertyPath, row.value, now, row.op === "not_in_relative_date") as unknown as FilterInfoType | null;
+    }
     if (isConditionEmpty(row)) return null;
     if (row.op === "is_null") {
       const type = fieldTypeOf(row.propertyPath);
@@ -321,10 +331,10 @@ export function useAdvancedFilter(props: AdvancedFilterProps): UseAdvancedFilter
   }
 
   /** 递归聚合：空 group → null；单子项透传；多子项按 combinator 聚合 */
-  function buildNodeFilter(node: AdvancedConditionNode): FilterInfoType | null {
+  function buildNodeFilter(node: AdvancedConditionNode, now: Date): FilterInfoType | null {
     if (coreIsConditionGroup(node)) {
       const items = node.children
-        .map(buildNodeFilter)
+        .map((child) => buildNodeFilter(child, now))
         .filter((f): f is FilterInfoType => f !== null);
       if (items.length === 0) return null;
       if (items.length === 1) return items[0]!;
@@ -333,19 +343,25 @@ export function useAdvancedFilter(props: AdvancedFilterProps): UseAdvancedFilter
       }
       return FilterInfo.createAnd(...(items as unknown as FilterInfo[])) as unknown as FilterInfoType;
     }
-    return buildConditionFilter(node);
+    return buildConditionFilter(node, now);
   }
 
-  const filter = useMemo<FilterInfoType>(() => {
-    const f = buildNodeFilter(rootGroup);
+  /** Resolve the entire tree against one current local time, including saved presets. */
+  function buildFilter(): FilterInfoType {
+    const f = buildNodeFilter(rootGroup, new Date());
     return f ?? (emptyFilter() as unknown as FilterInfoType);
-  }, [rootGroup, fieldTypeMap]);
+  }
 
   const reset = useCallback((): void => {
     const group = newGroup("and");
     group.id = "root";
     setRootGroup(group);
   }, [props.columns]);
+
+  /** 整体替换条件树：深拷贝后 setState，避免调用方持有/修改原对象污染内部 state */
+  const restoreGroup = useCallback((group: AdvancedConditionGroup): void => {
+    setRootGroup(JSON.parse(JSON.stringify(group)) as AdvancedConditionGroup);
+  }, []);
 
   return {
     rootGroup,
@@ -360,7 +376,9 @@ export function useAdvancedFilter(props: AdvancedFilterProps): UseAdvancedFilter
     setGroupCombinator,
     isConditionEmpty,
     isConditionGroup: coreIsConditionGroup,
-    filter,
+    get filter() { return buildFilter(); },
+    buildFilter,
+    restoreGroup,
     reset,
   };
 }

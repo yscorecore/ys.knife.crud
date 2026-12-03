@@ -1,6 +1,5 @@
 import {
   forwardRef,
-  useCallback,
   useEffect,
   useImperativeHandle,
   useRef,
@@ -52,6 +51,8 @@ export interface AdvancedFilterPanelHandle {
   readonly filter: FilterInfo;
   reset(): void;
   openSaveDialog(): void;
+  /** Only restore the expression; no date resolution or search. */
+  restoreSavedQuery(sq: SavedQuery): void;
   applySavedQuery(sq: SavedQuery): void;
   removeSavedQuery(id: string): void;
   readonly savedQueries: SavedQuery[];
@@ -92,7 +93,7 @@ export const YsAdvancedFilterPanel = forwardRef<
   const showSaveQuery = props.showSaveQuery ?? true;
 
   const advApi = useAdvancedFilter({ columns: props.columns });
-  const { rootGroup, fieldTypeOf, filter: filterInfo, reset } = advApi;
+  const { rootGroup, fieldTypeOf, reset } = advApi;
 
   /* ---- enum 选项按需加载：字段被选中且类型为 enum 时加载对应数据源一次 ---- */
   const [optionsMap, setOptionsMap] = useState<Record<string, EnumOption[]>>({});
@@ -183,8 +184,10 @@ export const YsAdvancedFilterPanel = forwardRef<
       message.warning("当前存在未填值的条件行（标红），保存的预设可能不完整");
     }
     const snapshot = JSON.parse(JSON.stringify(rootGroup)) as AdvancedConditionGroup;
+    let id: string;
+    do { id = `sq-${++savedSeqRef.current}`; } while (savedQueriesState.some((query) => query.id === id));
     const newQuery: SavedQuery = {
-      id: `sq-${++savedSeqRef.current}`,
+      id,
       name,
       description: saveQueryDesc.trim(),
       group: snapshot,
@@ -197,11 +200,14 @@ export const YsAdvancedFilterPanel = forwardRef<
   const pendingSearchRef = useRef(false);
   const [searchToken, setSearchToken] = useState(0);
 
-  /** 应用已存查询：深拷贝保存的 group 覆盖 rootGroup，并触发查询 */
+  /** 仅回显条件表达式；日期在显式查询时计算。 */
+  const restoreSavedQuery = (sq: SavedQuery): void => {
+    advApi.restoreGroup(sq.group);
+  };
+
+  /** 快速查询：回显并按点击时的日期执行查询。 */
   const applySavedQuery = (sq: SavedQuery): void => {
-    const target = JSON.parse(JSON.stringify(sq.group)) as AdvancedConditionGroup;
-    Object.assign(rootGroup, target);
-    advApi.setGroupCombinator(rootGroup.id, rootGroup.combinator);
+    restoreSavedQuery(sq);
     pendingSearchRef.current = true;
     setSearchToken((n) => n + 1);
   };
@@ -209,16 +215,16 @@ export const YsAdvancedFilterPanel = forwardRef<
   useEffect(() => {
     if (!pendingSearchRef.current) return;
     pendingSearchRef.current = false;
-    props.onSearch?.(filterInfo);
+    props.onSearch?.(advApi.buildFilter());
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [searchToken, filterInfo]);
+  }, [searchToken]);
 
   /** 删除已存查询 */
   const removeSavedQuery = (id: string): void => {
     commitSavedQueries(savedQueriesState.filter((sq) => sq.id !== id));
   };
 
-  const onSearch = (): void => props.onSearch?.(filterInfo);
+  const onSearch = (): void => props.onSearch?.(advApi.buildFilter());
 
   const onReset = (): void => {
     reset();
@@ -229,10 +235,11 @@ export const YsAdvancedFilterPanel = forwardRef<
     ref,
     () => ({
       get filter() {
-        return filterInfo;
+        return advApi.buildFilter();
       },
       reset: onReset,
       openSaveDialog,
+      restoreSavedQuery,
       applySavedQuery,
       removeSavedQuery,
       get savedQueries() {
@@ -240,7 +247,7 @@ export const YsAdvancedFilterPanel = forwardRef<
       },
     }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [filterInfo, savedQueriesState, rootGroup],
+    [savedQueriesState, rootGroup, props.columns],
   );
 
   const contextValue: AdvancedFilterContext = {

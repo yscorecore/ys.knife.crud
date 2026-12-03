@@ -1,3 +1,4 @@
+import { buildRelativeDateFilter, isRelativeDateOperator, isRelativeDateValue } from "@ys-knife-crud/core";
 import {
   forwardRef,
   useEffect,
@@ -57,6 +58,7 @@ function isConditionValueEmpty(
   if (isNullOperator(row.op)) return false;
   const type = fieldTypeOf(row.propertyPath);
   const v = row.value;
+  if (isRelativeDateOperator(row.op)) return type !== "date" || !isRelativeDateValue(v);
   if (isRangeOperator(row.op)) {
     if (!Array.isArray(v) || v.length !== 2) return true;
     return (
@@ -78,7 +80,12 @@ function isConditionValueEmpty(
 function buildConditionFilter(
   row: AdvancedCondition,
   fieldTypeOf: (propertyPath: string) => AdvancedFieldType,
+  now: Date,
 ): FilterInfo | null {
+  if (isRelativeDateOperator(row.op)) {
+    if (fieldTypeOf(row.propertyPath) !== "date") return null;
+    return buildRelativeDateFilter(row.propertyPath, row.value, now, row.op === "not_in_relative_date") as unknown as FilterInfo | null;
+  }
   if (isConditionValueEmpty(row, fieldTypeOf)) return null;
   if (row.op === "is_null") {
     const type = fieldTypeOf(row.propertyPath);
@@ -130,10 +137,11 @@ function buildConditionFilter(
 function buildNodeFilter(
   node: AdvancedConditionNode,
   fieldTypeOf: (propertyPath: string) => AdvancedFieldType,
+  now: Date,
 ): FilterInfo | null {
   if (isConditionGroup(node)) {
     const items = node.children
-      .map((child) => buildNodeFilter(child, fieldTypeOf))
+      .map((child) => buildNodeFilter(child, fieldTypeOf, now))
       .filter((f): f is FilterInfo => f !== null);
     if (items.length === 0) return null;
     if (items.length === 1) return items[0] as FilterInfo;
@@ -142,7 +150,7 @@ function buildNodeFilter(
     }
     return FilterInfo.createAnd(...(items as unknown as FilterInfo[])) as unknown as FilterInfo;
   }
-  return buildConditionFilter(node, fieldTypeOf);
+  return buildConditionFilter(node, fieldTypeOf, now);
 }
 
 function recomputeFilterInfo(
@@ -150,7 +158,7 @@ function recomputeFilterInfo(
   columns: Column[],
 ): FilterInfo {
   const fieldTypeOf = makeFieldTypeOf(columns);
-  const result = buildNodeFilter(group, fieldTypeOf);
+  const result = buildNodeFilter(group, fieldTypeOf, new Date());
   return (result ?? emptyFilter()) as unknown as FilterInfo;
 }
 

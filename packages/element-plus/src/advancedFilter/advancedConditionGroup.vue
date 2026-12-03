@@ -266,7 +266,7 @@ function valueFormatOf(propertyPath: string): string {
   flex: 0 0 180px;
 }
 .yk-adv-group__op {
-  flex: 0 0 130px;
+  flex: 0 0 150px;
 }
 .yk-adv-group__value {
   flex: 1 1 auto;

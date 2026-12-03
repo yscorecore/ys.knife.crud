@@ -49,6 +49,30 @@ pnpm --filter @ys-knife-crud/element-plus-demo dev
 
 Then open <http://localhost:5173>. The demo depends on the workspace copy of `@ys-knife-crud/element-plus` and is marked `private` so it will never be published to npm.
 
+## Relative dates in advanced queries
+
+Both Ant Design and Element Plus offer **在指定范围内** and **不在指定范围内** for date fields in `YsAdvancedFilterPanel`.
+Choose today, yesterday, the most recent N days (default 7),
+this/last week, this/last month, or this/last year. Weeks start on Monday; calendar
+periods are complete periods. The most recent N days includes today. Boundaries
+use the browser's local calendar and produce `field >= start AND field < end`
+with `YYYY-MM-DD` values. Excluding a range produces `field < start OR field >= end`.
+
+Saved queries retain the expression, for example:
+
+```ts
+{ id: "date", propertyPath: "createdAt", op: "in_relative_date",
+  value: { preset: "recent_days", days: 7 } }
+```
+
+Editing, saving and `restoreSavedQuery(query)` only handle the expression, without resolving dates.
+Restoration displays the original operator, preset and day count. Clicking Search
+(or using `applySavedQuery` for an immediate quick search) resolves the dates at that moment.
+The demos persist expressions in localStorage so they can be restored after a reload.
+The React and Vue `useAdvancedFilter` APIs also expose `buildFilter()` for explicit
+fresh evaluation, as does explicitly reading the panel `filter`. A previously captured `FilterInfo` remains a snapshot; request
+a fresh filter when executing another search. Existing fixed-date queries are unchanged.
+
 ## Release flow
 
 Releases are triggered by pushing git tags; CI ([release.yml](./.github/workflows/release.yml)) publishes to npm via **Trusted Publisher (GitHub OIDC)** — no local npm login or token required.

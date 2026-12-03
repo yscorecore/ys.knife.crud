@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { Button } from "antd";
 import { Operator, patchColumnList } from "@ys-knife-crud/core";
@@ -7,6 +7,8 @@ import {
   YsAdvancedFilterPanel,
   YsTextFilterItem,
   fromOptions,
+  type SavedQuery,
+  type AdvancedFilterPanelHandle,
 } from "@ys-knife-crud/antd";
 import { meta } from "../../shared/demoData";
 
@@ -16,7 +18,7 @@ interface PageProps {
 
 /** 声明了 enumOptionsSource 的列在高级查询中按 enum 渲染（优先级高于 dataTypeName）。
  *  id 叠加 ignoreFilter: true：列仍正常展示，但不会进入高级查询的字段下拉。 */
-const advancedColumns = patchColumnList(meta.columns, (col) => {
+const advancedColumns = patchColumnList([...meta.columns, { propertyPath: "createdAt", displayName: "创建时间", dataTypeName: "date" }], (col) => {
   if (col.propertyPath === "name") {
     return {
       ...col,
@@ -31,6 +33,14 @@ const advancedColumns = patchColumnList(meta.columns, (col) => {
     return { ...col, ignoreFilter: true };
   }
 });
+
+const savedQueriesKey = "ys-knife-crud:antd:relative-date-demo";
+function loadSavedQueries(): SavedQuery[] {
+  try {
+    const value: unknown = JSON.parse(window.localStorage.getItem(savedQueriesKey) ?? "[]");
+    return Array.isArray(value) ? value : [];
+  } catch { return []; }
+}
 
 const resultStyle = {
   marginTop: 12,
@@ -70,6 +80,12 @@ function PageShell(props: {
  * 2. 单独渲染 YsAdvancedFilterPanel，比较两种入口的用法与结果。
  */
 export function AdvancedFilterPage({ onBack }: PageProps) {
+  const standaloneRef = useRef<AdvancedFilterPanelHandle>(null);
+  const [savedQueries, setSavedQueries] = useState<SavedQuery[]>(loadSavedQueries);
+  const saveQueries = (queries: SavedQuery[]): void => {
+    window.localStorage.setItem(savedQueriesKey, JSON.stringify(queries));
+    setSavedQueries(queries);
+  };
   const [panelResult, setPanelResult] = useState("");
   const [standaloneResult, setStandaloneResult] = useState("");
 
@@ -79,10 +95,14 @@ export function AdvancedFilterPage({ onBack }: PageProps) {
       hint="advancedColumns 由 demoData 的 meta.columns 经 patchColumnList 叠加而来：name 声明 enumOptionsSource 后按 enum 渲染；id 叠加 ignoreFilter:true 后不会出现在字段下拉中（列本身仍正常展示）。高级模式下用户可自行增删条件行并任意嵌套 AND/OR，未填值的叶子与空组聚合时自动跳过。"
       onBack={onBack}
     >
+      <p>选择「创建时间 → 在指定范围内／不在指定范围内」。保存后刷新页面仍可回显范围类型和天数，具体日期在点击查询时计算。</p>
       <h2 style={{ fontSize: 16, margin: "0 0 8px" }}>① YsFilterPanel + enableAdvancedFilter</h2>
       <YsFilterPanel
         enableAdvancedFilter
+        showQuickQuery
         advancedColumns={advancedColumns}
+        quickQueries={savedQueries}
+        onUpdateQuickQueries={saveQueries}
         onSearch={(filter) => setPanelResult(JSON.stringify(filter, null, 2))}
         onReset={() => setPanelResult("")}
       >
@@ -101,10 +121,20 @@ export function AdvancedFilterPage({ onBack }: PageProps) {
         ② 独立 YsAdvancedFilterPanel
       </h2>
       <YsAdvancedFilterPanel
+        ref={standaloneRef}
+        savedQueries={savedQueries}
+        onUpdateSavedQueries={saveQueries}
         columns={advancedColumns}
         onSearch={(filter) => setStandaloneResult(JSON.stringify(filter, null, 2))}
         onReset={() => setStandaloneResult("")}
       />
+      {savedQueries.length > 0 && <div style={{ marginTop: 12 }}>
+        已保存（点击回显，再点击查询）：
+        {savedQueries.map((query) => <Button key={query.id} onClick={() => {
+          standaloneRef.current?.restoreSavedQuery(query);
+          setStandaloneResult("");
+        }}>{query.name}</Button>)}
+      </div>}
       <pre style={resultStyle}>
         {standaloneResult || "(尚未查询，添加条件后点击「查询」)"}
       </pre>

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
+import { toRef, computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import type { PropType } from "vue";
 import { ElMessage, ElMessageBox } from "element-plus";
 import type {
@@ -128,7 +128,7 @@ const advancedPanelRef = ref<{
 } | null>(null);
 
 /** 按 mode 分流的聚合 FilterInfo */
-const currentFilter = computed<FilterInfo>(() => {
+const currentFilter = toRef((): FilterInfo => {
   if (mode.value === "advanced") {
     return (advancedPanelRef.value?.filter ?? emptyFilter()) as unknown as FilterInfo;
   }

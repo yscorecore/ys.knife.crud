@@ -31,15 +31,17 @@ export type AdvancedCombinator = "and" | "or";
 export type AdvancedFieldType = "string" | "number" | "date" | "boolean" | "enum" | "array";
 
 /**
- * 高级查询操作符：底层 Operator（来自 ys.knife.query.js）扩展两个
+ * 高级查询操作符：底层 Operator（来自 ys.knife.query.js）扩展相对日期及两个
  * "为空 / 不为空" 操作符。这两个操作符不需要用户输入值，build 时映射成
  * `xx = null`（Operator.Equals + null）和 `xx != null`（Operator.NotEquals + null）。
  *
  * 之所以在本层扩展而不直接改 Operator：Operator 是外部包 ys.knife.query.js 的
  * 枚举，不能修改；本层把扩展操作符与底层 Operator 统一成一个 union，
  * UI 层用 AdvancedOperator，build 时再映射回底层 Operator。
+ * in_relative_date 接收 RelativeDateValue，查询时展开为 >= start AND < end。
+ * not_in_relative_date 使用相同值，查询时展开为 < start OR >= end。
  */
-export type AdvancedOperator = Operator | "is_null" | "is_not_null";
+export type AdvancedOperator = Operator | "is_null" | "is_not_null" | "in_relative_date" | "not_in_relative_date";
 
 /** 判断是否为"为空 / 不为空"操作符（不需要值控件，视为已填） */
 export function isNullOperator(op: AdvancedOperator): boolean {
@@ -101,6 +103,8 @@ export const OPERATOR_LABELS: Record<AdvancedOperator, string> = {
   [Operator.NotEndsWith]: "结尾不是",
   [Operator.Contains]: "包含",
   [Operator.NotContains]: "不包含",
+  in_relative_date: "在指定范围内",
+  not_in_relative_date: "不在指定范围内",
   is_null: "为空",
   is_not_null: "不为空",
 };
@@ -143,6 +147,8 @@ export const FIELD_TYPE_OPERATORS: Record<AdvancedFieldType, AdvancedOperator[]>
     Operator.GreaterThanOrEqual,
     Operator.LessThan,
     Operator.LessThanOrEqual,
+    "in_relative_date",
+    "not_in_relative_date",
     "is_null",
     "is_not_null",
   ],
