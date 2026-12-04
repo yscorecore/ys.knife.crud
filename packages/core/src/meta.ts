@@ -3,6 +3,30 @@ import type { EnumOptionsSource } from "./enumOptionsSource";
 /** 列内容对齐方式：与 antd / element-plus 的 align 取值一致 */
 export type ColumnAlign = "left" | "center" | "right";
 
+/**
+ * 列的数据种类：C# `DataTypeAttribute.DataType` 枚举值的小写形式。
+ * 与后端约定 dataKind 只能取以下值之一，缺省 / null 表示未设置。
+ */
+export type ColumnDataKind =
+  | "custom"
+  | "datetime"
+  | "date"
+  | "time"
+  | "duration"
+  | "phonenumber"
+  | "currency"
+  | "text"
+  | "html"
+  | "multilinetext"
+  | "emailaddress"
+  | "password"
+  | "url"
+  | "imageurl"
+  | "creditcard"
+  | "postalcode"
+  | "upload";
+
+
 export interface Column {
   /** 唯一必填：行数据的取值路径，也是自定义配置/导出寻址的 key */
   propertyPath: string;
@@ -20,6 +44,12 @@ export interface Column {
   displayFormat?: string | null;
   isArray?: boolean;
   dataTypeName?: string;
+  /**
+   * 可选。对应 C# `DataTypeAttribute` 上设置的数据种类，取值见 ColumnDataKind
+   * （C# DataType 枚举的小写形式），由后端元数据原样透传，可为空。
+   * 库内不消费该字段，仅作为元数据的一部分保留，供下游系统读取。
+   */
+  dataKind?: ColumnDataKind | null;
   /**
    * 可选。高级查询（YsAdvancedFilterPanel）的枚举选项数据源。
    * 声明后该字段在高级查询中按 enum 渲染（优先级高于 dataTypeName），
