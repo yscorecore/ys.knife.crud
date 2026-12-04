@@ -2,7 +2,6 @@
 import { computed, toRef } from "vue";
 import { useCollectData } from "@ys-knife-crud/vue";
 import type {
-  CollectorFunc,
   Column,
   PageFunc,
 } from "@ys-knife-crud/core";
@@ -19,14 +18,6 @@ import type {
 const props = defineProps<{
   /** 分页数据源（收集所有时逐页拉取） */
   dataFun: PageFunc<unknown>;
-  /** 对话框标题；该能力是通用「取数」通道，可按业务语义自定义，如「打印出库」 */
-  collectorTitle?: string;
-  /** 收集完成回调；未传时该能力不可用 */
-  collectorFunc?: CollectorFunc;
-  /** 收集所有时分页拉取的步长（独立于界面分页大小） */
-  collectPageSize: number;
-  /** 单次收集条数上限 */
-  maxCollectCount: number;
   /** 当前页行数据 */
   currentRows: Record<string, unknown>[];
   /** checkbox 列当前选中的行（跨页累计） */
@@ -39,8 +30,10 @@ const props = defineProps<{
   hasMorePage: boolean;
   /** 父级是否启用勾选列——决定「选中」选项是否出现 */
   selectable: boolean;
-  /** 界面列定义：openCollectDialog({format:true}) 时据此对声明了 formatter 的列做值转换 */
+  /** 界面可见列（已应用显隐/排序）：visibleColumnsOnly=true 时据此投影 */
   columns: Column[];
+  /** 全部列（meta 原始列）：flat=true 且 visibleColumnsOnly=false 时据此平铺 */
+  allColumns: Column[];
   /** 「page」范围的文案前缀；缺省「收集当前页数据」 */
   pageScopeLabel?: string;
 }>();
@@ -54,19 +47,21 @@ const {
   collectTotalKnown,
   collectEtaSeconds,
   collectPercent,
+  collectTitle,
+  collectMaxCount,
   onCollectClick,
   doCollect,
   cancelCollect,
 } = useCollectData({
-  props, // reactive — dataFun/collectorFunc/maxCollectCount 自动追踪
+  props, // reactive — dataFun 自动追踪
   selectable: toRef(props, "selectable"),
   currentRows: toRef(props, "currentRows"),
   selectedRows: toRef(props, "selectedRows"),
   total: toRef(props, "total"),
   totalKnown: toRef(props, "totalKnown"),
-  collectPageSize: toRef(props, "collectPageSize"),
   hasMorePage: toRef(props, "hasMorePage"),
   columns: toRef(props, "columns"),
+  allColumns: toRef(props, "allColumns"),
   pageScopeLabel: toRef(props, "pageScopeLabel"),
 });
 
@@ -87,7 +82,7 @@ defineExpose({ openCollectDialog: onCollectClick });
   <!-- 范围选择对话框 -->
   <el-dialog
     v-model="collectDialogVisible"
-    :title="props.collectorTitle ?? '收集数据'"
+    :title="collectTitle"
     width="420px"
   >
     <div class="collect-options">
@@ -103,7 +98,7 @@ defineExpose({ openCollectDialog: onCollectClick });
       </el-button>
     </div>
     <p class="collect-limit-hint">
-      单次最多 {{ props.maxCollectCount }} 条，超出将被截断。
+      单次最多 {{ collectMaxCount }} 条，超出将被截断。
     </p>
   </el-dialog>
 

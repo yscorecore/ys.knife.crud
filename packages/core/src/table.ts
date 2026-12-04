@@ -87,23 +87,6 @@ export type CollectorFunc = (
     info: CollectInfo,
 ) => void | Promise<void>;
 
-/**
- * 收集数据相关 props：外部传入 collectorFunc 后，
- * 可经 TableApi.openCollectDialog() 打开「收集数据」对话框。
- */
-export interface CollectProps {
-    /** 可选。收集数据回调；未传时该能力不可用（openCollectDialog 为空操作） */
-    readonly collectorFunc?: CollectorFunc;
-    /**
-     * 收集数据对话框标题，默认「收集数据」。
-     * 该能力是通用的「取数」通道，可按业务语义自定义，如「打印出库」「批量下载」。
-     */
-    readonly collectorTitle?: string;
-    /** 收集「所有数据」时每次分页拉取的条数，默认 1000（独立于界面分页大小） */
-    readonly collectPageSize?: number;
-    /** 单次收集的条数上限，达到即截断并回调，默认 10000 */
-    readonly maxCollectCount?: number;
-}
 export interface DefaultProps {
     readonly metaFun: MetaFunc
     readonly dataFun: PageFunc<unknown>,
@@ -113,7 +96,7 @@ export interface DefaultProps {
 
 
 /** TableProps 是组件的「输入契约」：父组件通过 props 传入 */
-export interface TableProps extends RowActionsProps, SelectionProps, ColumnResizeProps, StickyHeaderProps, ViewProps, CustomConfigProps, ExportExcelProps, CollectProps, DefaultProps {
+export interface TableProps extends RowActionsProps, SelectionProps, ColumnResizeProps, StickyHeaderProps, ViewProps, CustomConfigProps, ExportExcelProps, DefaultProps {
 
 }
 
@@ -198,20 +181,29 @@ export interface TableApi {
     /**
      * 打开内置「收集数据」对话框（选择范围 → 分页收集 → 回调 collectorFunc）。
      * Table 不渲染入口按钮——由外部自实现按钮经此入口打开对话框。
+     * collectorFunc 为收集完成回调（必填）；其余收集参数经 options 传入。
      */
-    /**
-     * 打开内置「收集数据」对话框（选择范围 → 分页收集 → 回调 collectorFunc）。
-     * Table 不渲染入口按钮——由外部自实现按钮经此入口打开对话框。
-     * options.format：是否按 Column.formatter 格式化收集结果，默认 true；
-     * 传 false 时回调拿到的是未格式化的原始行数据。
-     */
-    openCollectDialog(options?: CollectOpenOptions): void
+    openCollectDialog(collectorFunc: CollectorFunc, options?: CollectOpenOptions): void
 }
 
-/** openCollectDialog 的调用参数 */
+/** openCollectDialog 的调用参数（不含收集回调，回调单独作为第一个参数传入） */
 export interface CollectOpenOptions {
+    /** 对话框标题，默认「收集数据」；可按业务语义自定义，如「打印出库」 */
+    collectorTitle?: string;
+    /** 收集「所有数据」时每次分页拉取的条数，默认 1000（独立于界面分页大小） */
+    collectPageSize?: number;
+    /** 单次收集的条数上限，达到即截断并回调，默认 10000 */
+    maxCollectCount?: number;
     /** 是否按 Column.formatter 格式化收集结果，默认 true */
     format?: boolean;
+    /**
+     * 是否平铺导航数据，默认 false。
+     * 为 true 时以列的 propertyPath 作为字面量键输出：
+     * 原始 { a: { b: 1 } }、propertyPath 为 "a.b" → { "a.b": 1 }。
+     */
+    flat?: boolean;
+    /** 是否只收集当前表格可见列的属性，默认 false（收集整行所有字段） */
+    visibleColumnsOnly?: boolean;
 }
 
 

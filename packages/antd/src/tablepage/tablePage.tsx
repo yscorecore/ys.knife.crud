@@ -61,11 +61,6 @@ export interface YsTablePageProps {
   saveCustomConfigFun?: NonNullable<CoreTableProps["saveCustomConfigFun"]>;
   exportPageSize?: number;
   exportorFunc?: ExportApiFunc;
-  collectPageSize?: number;
-  maxCollectCount?: number;
-  collectorFunc?: CollectorFunc;
-  /** 收集数据对话框标题，默认「收集数据」 */
-  collectorTitle?: string;
   rowKey?: string;
   viewMode?: ViewMode;
   actions?: TableAction[];
@@ -170,10 +165,6 @@ export const YsTablePage = forwardRef<YsTablePageApi, YsTablePageProps>(
       saveCustomConfigFun,
       exportPageSize = 1000,
       exportorFunc,
-      collectPageSize = 1000,
-      maxCollectCount = 10000,
-      collectorFunc,
-      collectorTitle,
       rowKey = "id",
       viewMode = "table",
       actions = EMPTY_ACTIONS,
@@ -328,8 +319,8 @@ export const YsTablePage = forwardRef<YsTablePageApi, YsTablePageProps>(
         openExportDialog: () => {
           currentTable()?.openExportDialog();
         },
-        openCollectDialog: (options?: CollectOpenOptions) => {
-          currentTable()?.openCollectDialog(options);
+        openCollectDialog: (collectorFunc: CollectorFunc, options?: CollectOpenOptions) => {
+          currentTable()?.openCollectDialog(collectorFunc, options);
         },
       }),
       [currentTable],
@@ -394,10 +385,6 @@ export const YsTablePage = forwardRef<YsTablePageApi, YsTablePageProps>(
             saveCustomConfigFun={saveCustomConfigFun}
             exportPageSize={exportPageSize}
             exportorFunc={exportorFunc}
-            collectPageSize={collectPageSize}
-            maxCollectCount={maxCollectCount}
-            collectorFunc={collectorFunc}
-            collectorTitle={collectorTitle}
             rowKey={rowKey}
             viewMode={viewMode}
             onDataLoaded={props.onDataLoaded}

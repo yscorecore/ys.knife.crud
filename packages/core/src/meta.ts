@@ -92,7 +92,7 @@ export interface Column {
    * 可选。值格式化函数，默认 null。三处消费：
    * 1. 表格展示：render 优先，缺省时用 formatter 的返回值作为单元格文本；
    * 2. 导出 Excel：存在时优先于「按 propertyPath 取原始值」；
-   * 3. 收集数据：openCollectDialog({ format }) 为 true（默认）时，声明了 formatter 的列
+   * 3. 收集数据：openCollectDialog(collectorFunc, { format }) 为 true（默认）时，声明了 formatter 的列
    *    以格式化值进入回调结果，其余字段保持原值。
    * 参数 row 为当前行数据、value 为按 propertyPath 取到的默认值、column 为当前列定义。
    * 需要按列批量套用格式化时，用 patchColumns 包装 metaFun 统一加工（见 patchMetaFunc）。
@@ -149,6 +149,26 @@ export function getValueByPath(
     if (obj === null || obj === undefined) return undefined;
     return (obj as Record<string, unknown>)[key];
   }, record);
+}
+
+/**
+ * 按 "." 路径写值；中间层不存在或不是对象时创建普通对象。
+ * 用于收集数据「仅可见列」且不平铺时还原嵌套结构（与 getValueByPath 配对）。
+ */
+export function setValueByPath(
+  record: Record<string, unknown>,
+  path: string,
+  value: unknown,
+): void {
+  const keys = path.split(".");
+  let current = record;
+  for (let i = 0; i < keys.length - 1; i++) {
+    const key = keys[i]!;
+    const next = current[key];
+    if (next === null || typeof next !== "object") current[key] = {};
+    current = current[key] as Record<string, unknown>;
+  }
+  current[keys[keys.length - 1]!] = value;
 }
 
 /**

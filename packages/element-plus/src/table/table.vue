@@ -3,6 +3,7 @@ import { computed, onBeforeUnmount, onMounted, ref, toRef, useSlots, watch, type
 import type {
   Action,
   CollectOpenOptions,
+  CollectorFunc,
   Column,
   TableApi,
   TableProps as CoreTableProps,
@@ -71,14 +72,6 @@ const props = defineProps({
    *  缺省使用内置 ExcelJS 实现（createExcelJsExportApiFunc）；
    *  将来可替换为其它实现（CSV、服务端导出等），组件无需改动 */
   exportorFunc: { type: Function as PropType<NonNullable<CoreTableProps["exportorFunc"]>>, required: false },
-  /** 收集数据回调；未传时「收集数据」能力不可用（openCollectDialog 为空操作） */
-  collectorFunc: { type: Function as PropType<NonNullable<CoreTableProps["collectorFunc"]>>, required: false },
-  /** 收集数据对话框标题，默认「收集数据」；可按业务语义自定义，如「打印出库」 */
-  collectorTitle: { type: String, required: false },
-  /** 收集「所有数据」时每次分页拉取的条数，默认 1000（独立于界面分页大小） */
-  collectPageSize: { type: Number, default: 1000 },
-  /** 单次收集的条数上限，达到即截断并回调，默认 10000 */
-  maxCollectCount: { type: Number, default: 10000 },
   /** 行 key，默认 "id" */
   rowKey: { type: String, default: "id" },
   /**
@@ -181,6 +174,9 @@ const configDialogRef = ref<{
 /** 最终显示列（已含 meta/customConfig 两层过滤与排序，customConfig 的 width 也写在 col.width 上），对话框挂载前为空 */
 const columns = computed(() => configDialogRef.value?.columns ?? []);
 
+/** 全部列（meta 原始列）：收集数据 flat=true 且 visibleColumnsOnly=false 时据此平铺 */
+const allColumns = computed(() => meta.value?.columns ?? []);
+
 /** 未配置列宽时的最小宽度（el-table-column 的 min-width，列多时据此产生横向滚动） */
 const DEFAULT_COLUMN_WIDTH = 120;
 
@@ -216,7 +212,7 @@ const customConfigLoading = computed(() => configDialogRef.value?.customConfigLo
 const exportDialogRef = ref<{ openExportDialog: () => void } | null>(null);
 
 /** 收集数据对话框实例引用（经 ref 调 openCollectDialog() 触发收集入口） */
-const collectDialogRef = ref<{ openCollectDialog: (options?: CollectOpenOptions) => void } | null>(null);
+const collectDialogRef = ref<{ openCollectDialog: (collectorFunc: CollectorFunc, options?: CollectOpenOptions) => void } | null>(null);
 
 /* ---------------- 数据加载与分页（依赖 innerPageSize，故留本组件） ---------------- */
 
@@ -469,8 +465,8 @@ function openExportDialog(): void {
  * 打开内置「收集数据」对话框——委托 CollectDataDialog 的 openCollectDialog。
  * Table 不渲染入口按钮，由外部自实现按钮经此入口打开。
  */
-function openCollectDialog(options?: CollectOpenOptions): void {
-  collectDialogRef.value?.openCollectDialog(options);
+function openCollectDialog(collectorFunc: CollectorFunc, options?: CollectOpenOptions): void {
+  collectDialogRef.value?.openCollectDialog(collectorFunc, options);
 }
 
 /** 单元格内容：列 render 优先，缺省用格式化值。
@@ -717,9 +713,7 @@ const tableApi: TableApi = {
     <!-- 收集数据对话框：始终挂载，Table 不渲染入口按钮，外部经 openCollectDialog() 打开。
          分页逐页拉取完成后由 useCollectData 调 collectorFunc 交出原始行对象数组 -->
     <CollectDataDialog ref="collectDialogRef" :current-rows="rows" :selected-rows="selectedRows"
-      :data-fun="props.dataFun" :collect-page-size="props.collectPageSize"
-      :max-collect-count="props.maxCollectCount" :collector-func="props.collectorFunc"
-      :collector-title="props.collectorTitle" :columns="columns"
+      :data-fun="props.dataFun" :all-columns="allColumns" :columns="columns"
       :total="total" :total-known="totalKnown" :has-more-page="showPagination" :selectable="currentShowCheckbox" />
 
     <!-- 列设置对话框（内部自管 useCustomConfig；始终挂载，columns 也来自它——

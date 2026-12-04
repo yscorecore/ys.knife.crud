@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { formatCellValue } from "@ys-knife-crud/core";
+import { formatCellValue, getValueByPath, setValueByPath } from "@ys-knife-crud/core";
 import type {
   CollectOpenOptions,
   CollectorFunc,
@@ -12,8 +12,22 @@ import type {
 /** useCollectData 需要从组件 props 中访问的成员 */
 interface CollectProps {
   readonly dataFun: PageFunc<unknown>;
-  readonly collectorFunc?: CollectorFunc;
-  readonly maxCollectCount: number;
+}
+
+/** 收集参数的默认值 */
+const DEFAULT_COLLECT_TITLE = "收集数据";
+const DEFAULT_COLLECT_PAGE_SIZE = 1000;
+const DEFAULT_MAX_COLLECT_COUNT = 10000;
+
+/** 一次 openCollectDialog 调用的参数快照：对话框打开后才执行 doCollect，需固化本次参数 */
+interface CollectSnapshot {
+  readonly collectorFunc: CollectorFunc;
+  readonly title: string;
+  readonly pageSize: number;
+  readonly maxCount: number;
+  readonly format: boolean;
+  readonly flat: boolean;
+  readonly visibleColumnsOnly: boolean;
 }
 
 /** useCollectData 的入参：组件内已有的状态与工具函数 */
@@ -29,12 +43,12 @@ export interface UseCollectDataOptions {
   total: number;
   /** 总条数是否已知（dataFun 返回了 totalCount）；已知时「所有数据」选项带「共 N 条」 */
   totalKnown: boolean;
-  /** 收集所有时分页拉取的步长 */
-  collectPageSize: number;
   /** 是否还有下一页（决定「所有数据」选项是否出现） */
   hasMorePage: boolean;
-  /** 界面列定义：format=true 时据此对声明了 formatter 的列做值转换 */
+  /** 界面可见列（已应用显隐/排序）：visibleColumnsOnly=true 时据此投影 */
   columns: Column[];
+  /** 全部列（meta 原始列）：flat=true 且 visibleColumnsOnly=false 时据此平铺 */
+  allColumns: Column[];
   /** 「page」范围的文案前缀；缺省「当前页的数据」 */
   pageScopeLabel?: string;
 }
@@ -48,7 +62,11 @@ export interface UseCollectDataResult {
   collectTotalKnown: boolean;
   collectEtaSeconds: number | null;
   collectPercent: number;
-  onCollectClick: (options?: CollectOpenOptions) => void;
+  /** 本次收集的对话框标题（来自 openCollectDialog 的参数快照） */
+  collectTitle: string;
+  /** 本次收集的条数上限（来自快照，供对话框说明文案） */
+  collectMaxCount: number;
+  onCollectClick: (collectorFunc: CollectorFunc, options?: CollectOpenOptions) => void;
   closeCollectDialog: () => void;
   doCollect: (scope: ExportScope) => Promise<void>;
   cancelCollect: () => void;
@@ -65,11 +83,18 @@ export function useCollectData(options: UseCollectDataOptions): UseCollectDataRe
   const optionsRef = useRef(options);
   optionsRef.current = options;
 
-  /** 生效的收集上限（至少 1，防御非法入参） */
+  /** 本次 openCollectDialog 的参数快照（未打开过时为 null） */
+  const snapshotRef = useRef<CollectSnapshot | null>(null);
+
+  /** 生效的收集上限（快照优先，缺省回落到默认值） */
   const maxCount = useCallback(
-    (): number => Math.max(1, Math.floor(optionsRef.current.props.maxCollectCount)),
+    (): number => snapshotRef.current?.maxCount ?? DEFAULT_MAX_COLLECT_COUNT,
     [],
   );
+
+  /** 本次收集的对话框标题 / 上限：供 UI 展示本次调用的参数 */
+  const collectTitle = snapshotRef.current?.title ?? DEFAULT_COLLECT_TITLE;
+  const collectMaxCount = snapshotRef.current?.maxCount ?? DEFAULT_MAX_COLLECT_COUNT;
 
   const collectOptions = useMemo<ExportOption[]>(() => {
     const opts: ExportOption[] = [];
@@ -106,17 +131,39 @@ export function useCollectData(options: UseCollectDataOptions): UseCollectDataRe
   const collectAbort = useRef<AbortController | null>(null);
   const collectStartedAt = useRef(0);
   const etaTimer = useRef<ReturnType<typeof setInterval> | null>(null);
-  /** 本次收集是否按 Column.formatter 格式化结果（openCollectDialog({format}) 控制，默认 true） */
-  const formatValues = useRef(true);
+  /** 按本次快照把原始行转换为回调结果：
+   *  - flat=true：以 propertyPath 为字面量键输出（visibleColumnsOnly=false 时用全部列）
+   *  - visibleColumnsOnly=true 且非平铺：仅保留可见列并还原嵌套结构
+   *  - 否则：整行原样返回，format=true 时仅覆盖声明了 formatter 的可见列 */
+  const transformRows = useCallback((rows: Record<string, unknown>[]): Record<string, unknown>[] => {
+    const snap = snapshotRef.current;
+    if (!snap) return rows;
+    const pick = (c: Column, row: Record<string, unknown>) =>
+      snap.format ? formatCellValue(c, row) : getValueByPath(row, c.propertyPath);
 
-  /** 格式化收集结果：保留原行全部字段，仅覆盖声明了 formatter 的列；format=false 时原样返回 */
-  const formatRows = useCallback((rows: Record<string, unknown>[]): Record<string, unknown>[] => {
-    if (!formatValues.current) return rows;
-    const cols = optionsRef.current.columns.filter((c) => c.formatter);
-    if (cols.length === 0) return rows;
+    if (snap.flat) {
+      const cols = snap.visibleColumnsOnly ? optionsRef.current.columns : optionsRef.current.allColumns;
+      return rows.map((row) => {
+        const out: Record<string, unknown> = {};
+        for (const c of cols) out[c.propertyPath] = pick(c, row);
+        return out;
+      });
+    }
+
+    if (snap.visibleColumnsOnly) {
+      return rows.map((row) => {
+        const out: Record<string, unknown> = {};
+        for (const c of optionsRef.current.columns) setValueByPath(out, c.propertyPath, pick(c, row));
+        return out;
+      });
+    }
+
+    if (!snap.format) return rows;
+    const fmtCols = optionsRef.current.columns.filter((c) => c.formatter);
+    if (fmtCols.length === 0) return rows;
     return rows.map((row) => {
       const out = { ...row };
-      for (const c of cols) out[c.propertyPath] = formatCellValue(c, row);
+      for (const c of fmtCols) out[c.propertyPath] = formatCellValue(c, row);
       return out;
     });
   }, []);
@@ -165,7 +212,7 @@ export function useCollectData(options: UseCollectDataOptions): UseCollectDataRe
       const max = maxCount();
       let truncated = false;
       try {
-        const limit = Math.max(1, Math.floor(optionsRef.current.collectPageSize));
+        const limit = snapshotRef.current?.pageSize ?? DEFAULT_COLLECT_PAGE_SIZE;
         let offset = 0;
         for (;;) {
           const res = await optionsRef.current.props.dataFun(
@@ -199,37 +246,44 @@ export function useCollectData(options: UseCollectDataOptions): UseCollectDataRe
       }
       // 用户取消：不回调
       if (collectCancelled.current) return;
-      await collector(formatRows(collected), { scope: "all", truncated, maxCount: max });
+      await collector(transformRows(collected), { scope: "all", truncated, maxCount: max });
     },
-    [maxCount, stopEtaTimer, formatRows],
+    [maxCount, stopEtaTimer, transformRows],
   );
 
   /** 按范围收集：选中 / 当前页直接回调；所有数据走逐页拉取 */
   const doCollect = useCallback(
     async (scope: ExportScope): Promise<void> => {
       setCollectDialogVisible(false);
-      const collector = optionsRef.current.props.collectorFunc;
-      if (!collector) return;
+      const snap = snapshotRef.current;
+      if (!snap) return;
       if (scope === "all") {
-        await collectAllStreaming(collector);
+        await collectAllStreaming(snap.collectorFunc);
         return;
       }
       const source = (scope === "selected"
         ? optionsRef.current.selectedRows
         : optionsRef.current.currentRows) as Record<string, unknown>[];
-      const max = maxCount();
+      const max = snap.maxCount;
       const truncated = source.length > max;
       const rows = (truncated ? source.slice(0, max) : source).slice();
-      await collector(formatRows(rows), { scope, truncated, maxCount: max });
+      await snap.collectorFunc(transformRows(rows), { scope, truncated, maxCount: max });
     },
-    [collectAllStreaming, maxCount, formatRows],
+    [collectAllStreaming, transformRows],
   );
 
-  /** 点击收集入口：未传 collectorFunc 时空操作；只剩一个可用选项时跳过对话框。
-   *  options.format 控制是否按 formatter 格式化结果，默认 true */
-  const onCollectClick = useCallback((options?: CollectOpenOptions): void => {
-    if (!optionsRef.current.props.collectorFunc) return;
-    formatValues.current = options?.format !== false;
+  /** 点击收集入口：固化本次参数快照；只剩一个可用选项时跳过对话框直接收集 */
+  const onCollectClick = useCallback((collectorFunc: CollectorFunc, options: CollectOpenOptions = {}): void => {
+    if (!collectorFunc) return;
+    snapshotRef.current = {
+      collectorFunc,
+      title: options.collectorTitle ?? DEFAULT_COLLECT_TITLE,
+      pageSize: Math.max(1, Math.floor(options.collectPageSize ?? DEFAULT_COLLECT_PAGE_SIZE)),
+      maxCount: Math.max(1, Math.floor(options.maxCollectCount ?? DEFAULT_MAX_COLLECT_COUNT)),
+      format: options.format !== false,
+      flat: options.flat === true,
+      visibleColumnsOnly: options.visibleColumnsOnly === true,
+    };
     const enabled = collectOptions.filter((o) => !o.disabled);
     if (enabled.length === 1) {
       void doCollect(enabled[0]!.value);
@@ -254,6 +308,8 @@ export function useCollectData(options: UseCollectDataOptions): UseCollectDataRe
     collectTotalKnown,
     collectEtaSeconds,
     collectPercent,
+    collectTitle,
+    collectMaxCount,
     onCollectClick,
     closeCollectDialog,
     doCollect,

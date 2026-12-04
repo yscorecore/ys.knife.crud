@@ -132,10 +132,6 @@ All props of the three wrapped components are **flattened** onto `YsTablePage` (
 | `saveCustomConfigFun` | `saveCustomConfigFunc` | — | Persist column config / default page size. |
 | `exportPageSize` | `number` | `1000` | Page size used while streaming "export all". |
 | `exportorFunc` | `ExportApiFunc` | — | Export implementation factory (e.g. `createExcelJsExportApiFunc()`). Falls back to a console stub. |
-| `collectorFunc` | `CollectorFunc` | — | Collect callback: receives `(rows, { scope, truncated, maxCount })` once paging finishes. Enables the "收集数据" dialog via `openCollectDialog()`; omitted → capability disabled. |
-| `collectorTitle` | `string` | `"收集数据"` | Dialog title. The capability is a generic data-fetch channel — customize per business, e.g. `"打印出库"`. |
-| `collectPageSize` | `number` | `1000` | Page size used while collecting "all" data (independent of UI pagination). |
-| `maxCollectCount` | `number` | `10000` | Hard cap on collected rows; reaching it stops collection and sets `truncated: true`. |
 | `rowKey` | `string` | `"id"` | Row identity field (drives cross-page selection). |
 | `viewMode` | `"table" \| "card" \| "list"` | `"table"` | Active view. `v-model:view-mode`. |
 
@@ -204,9 +200,20 @@ const pageRef = ref<{
 
 pageRef.value?.table?.refresh();        // refresh current page (keeps filter/page)
 pageRef.value?.table?.openConfigDialog(); // open column-settings dialog
-pageRef.value?.table?.openCollectDialog(); // open "collect data" dialog (needs collectorFunc)
-// 传 { format: false } 可让 collectorFunc 拿到未格式化的原始值；
-// 默认（true）时，声明了 Column.formatter 的列会以格式化值进入回调结果，
+pageRef.value?.table?.openCollectDialog(
+  (rows, { scope, truncated, maxCount }) => {
+    // rows: 收集到的行对象数组；scope: "selected" | "page" | "all"
+  },
+  {
+    collectorTitle: "打印出库",  // 可选，默认「收集数据」
+    collectPageSize: 1000,      // 可选，「所有数据」每次分页拉取条数
+    maxCollectCount: 10000,     // 可选，单次收集上限
+    flat: false,                // 可选，true 时以 propertyPath 字面量为键（{"a.b": 1}）
+    visibleColumnsOnly: false,  // 可选，true 时只收集当前表格可见列
+    format: true,               // 可选，false 时拿到未格式化原始值
+  },
+);
+// 默认（format=true）时，声明了 Column.formatter 的列会以格式化值进入回调结果，
 // 该 formatter 同时也作用于表格显示（render 优先）与导出 Excel。
 // 需要给一批列统一补 formatter / render 或调整列顺序时，用 patchMetaFunc + patchColumns 包装 metaFun：
 // import { patchColumns, patchMetaFunc } from "@ys-knife-crud/core";
