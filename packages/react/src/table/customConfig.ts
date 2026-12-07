@@ -181,21 +181,28 @@ export function useCustomConfig(
     });
   }, []);
 
+  /** 默认状态（含重置后未再修改）保存空 columns；否则保存全量草稿 */
   const saveConfigDialog = useCallback(async (): Promise<void> => {
+    const sorted = displayableColumns(meta?.columns ?? []);
+    const isDefault = draftColumns.length === sorted.length && draftColumns.every((d, i) =>
+      d.propertyPath === sorted[i]?.propertyPath && d.visible && d.width === "",
+    );
     const columns: Record<string, CustomColumnConfig> = {};
-    draftColumns.forEach((d, i) => {
-      columns[d.propertyPath] = {
-        propertyPath: d.propertyPath,
-        visible: d.visible,
-        order: i,
-        width: d.width,
-      };
-    });
+    if (!isDefault) {
+      draftColumns.forEach((d, i) => {
+        columns[d.propertyPath] = {
+          propertyPath: d.propertyPath,
+          visible: d.visible,
+          order: i,
+          width: d.width,
+        };
+      });
+    }
     const configs: CustomConfig = { pageSize: defaultPageSize, columns };
     await propsRef.current.saveCustomConfigFun?.(configs);
     setCustomConfigs(configs);
     setConfigDialogVisible(false);
-  }, [draftColumns, defaultPageSize]);
+  }, [draftColumns, defaultPageSize, meta]);
 
   // 仅挂载时加载一次列配置（loadCustomConfigFun 始终经 propsRef 取最新值）；
   // 换函数引用不重载——需要时由调用方 reload / 换 key

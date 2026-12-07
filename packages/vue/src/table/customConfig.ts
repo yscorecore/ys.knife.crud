@@ -195,17 +195,23 @@ export function useCustomConfig(
     draftColumns.value = arr;
   }
 
-  /** 保存列设置：写入 CustomConfig.columns（order 取面板中的行序），持久化并立即生效 */
+  /** 保存列设置：默认状态（含重置后未再修改）保存空 columns；否则保存全量草稿 */
   async function saveConfigDialog(): Promise<void> {
+    const sorted = displayableColumns(meta.value?.columns ?? []);
+    const isDefault = draftColumns.value.length === sorted.length && draftColumns.value.every((d, i) =>
+      d.propertyPath === sorted[i]?.propertyPath && d.visible && d.width === "",
+    );
     const columns: Record<string, CustomColumnConfig> = {};
-    draftColumns.value.forEach((d, i) => {
-      columns[d.propertyPath] = {
-        propertyPath: d.propertyPath,
-        visible: d.visible,
-        order: i,
-        width: d.width,
-      };
-    });
+    if (!isDefault) {
+      draftColumns.value.forEach((d, i) => {
+        columns[d.propertyPath] = {
+          propertyPath: d.propertyPath,
+          visible: d.visible,
+          order: i,
+          width: d.width,
+        };
+      });
+    }
     const configs: CustomConfig = { pageSize: defaultPageSize.value, columns };
     await props.saveCustomConfigFun?.(configs);
     customConfigs.value = configs;
