@@ -145,6 +145,12 @@ export interface TableApi {
      */
     refresh(): void
     /**
+     * 回到第一页并仅重新加载数据：不重新加载元数据 / 行操作 / 列自定义配置。
+     * 适用于「筛选条件变了、需要从第一页重查」的场景（如 YsTablePage 的查询 / 重置），
+     * 相比 reload() 不重复请求元数据与用户配置，列也不会重建，页面不会整体闪一下。
+     */
+    refreshFirstPage(): void
+    /**
      * 切换展示形态。受控（v-model:view-mode）与非受控（仅初始值/不传）模式均可：
      * 内部更新实际视图并照常派发 update:viewMode。
      */

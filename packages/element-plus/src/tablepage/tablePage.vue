@@ -114,13 +114,13 @@ const filterPanelProps = computed(() => ({
 function onSearch(filter: FilterInfo): void {
   currentFilter.value = filter;
   emit("search", filter);
-  tableRef.value?.reload();
+  tableRef.value?.refreshFirstPage();
 }
 
 function onReset(): void {
   currentFilter.value = emptyFilter();
   emit("reset");
-  tableRef.value?.reload();
+  tableRef.value?.refreshFirstPage();
 }
 
 defineExpose({

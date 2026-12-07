@@ -230,21 +230,21 @@ export const YsTablePage = forwardRef<YsTablePageApi, YsTablePageProps>(
       [dataFun],
     );
 
-    /** 查询：更新当前条件 → 通知外部 → 回到第 1 页重新加载 */
+    /** 查询：更新当前条件 → 通知外部 → 回到第 1 页重新加载数据（不重载 meta / 用户配置） */
     const handleSearch = useCallback(
       (filter: FilterInfo): void => {
         currentFilter.current = filter;
         props.onSearch?.(filter);
-        tableRef.current?.reload();
+        tableRef.current?.refreshFirstPage();
       },
       [props.onSearch],
     );
 
-    /** 重置：条件回到空 → 通知外部 → 回到第 1 页重新加载 */
+    /** 重置：条件回到空 → 通知外部 → 回到第 1 页重新加载数据（不重载 meta / 用户配置） */
     const handleReset = useCallback((): void => {
       currentFilter.current = emptyFilter() as unknown as FilterInfo;
       props.onReset?.();
-      tableRef.current?.reload();
+      tableRef.current?.refreshFirstPage();
     }, [props.onReset]);
 
     useImperativeHandle(
@@ -291,6 +291,9 @@ export const YsTablePage = forwardRef<YsTablePageApi, YsTablePageProps>(
         },
         refresh: () => {
           currentTable()?.refresh();
+        },
+        refreshFirstPage: () => {
+          currentTable()?.refreshFirstPage();
         },
         setViewMode: (mode: ViewMode) => {
           currentTable()?.setViewMode(mode);

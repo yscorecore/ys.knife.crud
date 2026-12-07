@@ -439,6 +439,17 @@ export const YsTable = forwardRef<TableApi, YsTableProps>(function YsTable(props
     void loadData();
   }
 
+  /**
+   * 回到第一页并仅重新加载数据：不重载 meta / 行操作 / 列自定义配置。
+   * 供 YsTablePage 的查询 / 重置使用——筛选条件变化时只需从第一页重查数据，
+   * 避免元数据与用户配置的重复请求以及列重建造成的页面闪烁。
+   */
+  function refreshFirstPage(): void {
+    currentPageRef.current = 1;
+    setCurrentPage(1);
+    void loadData({ page: 1 });
+  }
+
   /* ---------------- 列宽拖拽（antd 无 resizable，用表头右缘手柄自实现） ---------------- */
   const [dragWidth, setDragWidth] = useState<{ propertyPath: string; width: number } | null>(null);
 
@@ -552,16 +563,22 @@ export const YsTable = forwardRef<TableApi, YsTableProps>(function YsTable(props
     });
   }
 
+  /** 默认状态（含重置后未再修改）保存空 columns；否则保存全量草稿 */
   async function saveConfigDialog(): Promise<void> {
+    const isDefault = draftColumns.length === displayColumns.length && draftColumns.every((draft, index) =>
+      draft.propertyPath === displayColumns[index]?.propertyPath && draft.visible && draft.width === "",
+    );
     const configColumns: Record<string, CustomColumnConfig> = {};
-    draftColumns.forEach((draft, index) => {
-      configColumns[draft.propertyPath] = {
-        propertyPath: draft.propertyPath,
-        visible: draft.visible,
-        order: index,
-        width: draft.width,
-      };
-    });
+    if (!isDefault) {
+      draftColumns.forEach((draft, index) => {
+        configColumns[draft.propertyPath] = {
+          propertyPath: draft.propertyPath,
+          visible: draft.visible,
+          order: index,
+          width: draft.width,
+        };
+      });
+    }
     const configs: CustomConfig = { pageSize: defaultPageSize, columns: configColumns };
     await propsRef.current.saveCustomConfigFun?.(configs);
     closeConfigDialog();
@@ -634,6 +651,7 @@ export const YsTable = forwardRef<TableApi, YsTableProps>(function YsTable(props
     },
     reload,
     refresh,
+    refreshFirstPage,
     setViewMode,
     setSelectable,
     setColumnResizable,

@@ -297,6 +297,16 @@ function refresh(): void {
   loadData();
 }
 
+/**
+ * 回到第一页并仅重新加载数据：不重载 meta / 行操作 / 列自定义配置。
+ * 供 YsTablePage 的查询 / 重置使用——筛选条件变化时只需从第一页重查数据，
+ * 避免元数据与用户配置的重复请求以及列重建造成的页面闪烁。
+ */
+function refreshFirstPage(): void {
+  currentPage.value = 1;
+  loadData();
+}
+
 onMounted(reload);
 // 外部 pageSize 变化：走与用户下拉切换同一路径——持久化为默认值、回第一页、重新加载
 // （dataFun / metaFun 换引用不重载：调用处始终读 props 最新值，需要时由父级调 reload() 或换 key）
@@ -546,6 +556,7 @@ const exposed = {
   rows,
   reload,
   refresh,
+  refreshFirstPage,
   setViewMode,
   setSelectable,
   setColumnResizable,
@@ -579,6 +590,7 @@ const tableApi: TableApi = {
   get rows() { return rows.value },
   reload,
   refresh,
+  refreshFirstPage,
   setViewMode,
   setSelectable,
   setColumnResizable,
