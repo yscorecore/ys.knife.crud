@@ -76,6 +76,7 @@ export interface YsTableProps {
   columnResizable?: boolean;
   stickyHeader?: boolean;
   loadCustomConfigFun?: CoreTableProps["loadCustomConfigFun"];
+  loadDefaultConfigFun?: CoreTableProps["loadDefaultConfigFun"];
   saveCustomConfigFun?: CoreTableProps["saveCustomConfigFun"];
   exportPageSize?: number;
   exportorFunc?: CoreTableProps["exportorFunc"];
@@ -187,8 +188,14 @@ export const YsTable = forwardRef<TableApi, YsTableProps>(function YsTable(props
     updateColumnWidth,
     openConfigDialog: openHookConfigDialog,
     closeConfigDialog,
+    buildDefaultDraftColumns,
+    isDefaultDraft,
   } = useCustomConfig(
-    { loadCustomConfigFun: props.loadCustomConfigFun, saveCustomConfigFun: props.saveCustomConfigFun },
+    {
+      loadCustomConfigFun: props.loadCustomConfigFun,
+      loadDefaultConfigFun: props.loadDefaultConfigFun,
+      saveCustomConfigFun: props.saveCustomConfigFun,
+    },
     meta,
   );
 
@@ -538,16 +545,9 @@ export const YsTable = forwardRef<TableApi, YsTableProps>(function YsTable(props
     openHookConfigDialog();
   }
 
-  /** 重置草稿：全部可见、按 displayOrder 排序、清空宽度 */
+  /** 重置草稿：恢复到 loadDefaultConfigFun 提供的默认配置（未提供时为全部可见、按 displayOrder、空宽度） */
   function resetDraftColumns(): void {
-    setDraftColumns(
-      displayColumns.map((col) => ({
-        propertyPath: col.propertyPath,
-        displayName: col.displayName ?? col.propertyPath,
-        visible: true,
-        width: "",
-      })),
-    );
+    setDraftColumns(buildDefaultDraftColumns());
   }
 
   function moveDraftColumns(index: number, delta: number): void {
@@ -562,11 +562,9 @@ export const YsTable = forwardRef<TableApi, YsTableProps>(function YsTable(props
     });
   }
 
-  /** 默认状态（含重置后未再修改）保存空 columns；否则保存全量草稿 */
+  /** 与默认配置一致（含重置后未再修改）保存空 columns（表示继续跟随默认）；否则保存全量草稿 */
   async function saveConfigDialog(): Promise<void> {
-    const isDefault = draftColumns.length === displayColumns.length && draftColumns.every((draft, index) =>
-      draft.propertyPath === displayColumns[index]?.propertyPath && draft.visible && draft.width === "",
-    );
+    const isDefault = isDefaultDraft(draftColumns);
     const configColumns: Record<string, CustomColumnConfig> = {};
     if (!isDefault) {
       draftColumns.forEach((draft, index) => {
@@ -582,7 +580,10 @@ export const YsTable = forwardRef<TableApi, YsTableProps>(function YsTable(props
     await propsRef.current.saveCustomConfigFun?.(configs);
     closeConfigDialog();
     // 保存后重新读取配置，让 useCustomConfig 的 columns 反映最新保存结果
-    if (propsRef.current.loadCustomConfigFun) await loadCustomConfigs();
+    // （仅提供默认配置时同样需要重载：空 columns 要回落到默认配置的列）
+    if (propsRef.current.loadCustomConfigFun || propsRef.current.loadDefaultConfigFun) {
+      await loadCustomConfigs();
+    }
   }
 
   /* ---------------- 视图加载态（三视图共用同一个遮罩） ---------------- */

@@ -1,11 +1,13 @@
 import { computed, ref, type Ref } from "vue";
-import type {
-  Column,
-  CustomColumnConfig,
-  CustomConfig,
-  DraftColumn,
-  Meta,
-  CustomConfigProps,
+import {
+  hasCustomColumns,
+  resolveConfig,
+  type Column,
+  type CustomColumnConfig,
+  type CustomConfig,
+  type DraftColumn,
+  type Meta,
+  type CustomConfigProps,
 } from "@ys-knife-crud/core";
 
 /**
@@ -29,13 +31,19 @@ function displayableColumns(columns: Column[]): Column[] {
  * @param meta   列元数据 ref（用于获取 showForDisplay=true 的候选列）
  */
 export function useCustomConfig(
-  props: Pick<CustomConfigProps, "loadCustomConfigFun" | "saveCustomConfigFun">,
+  props: Pick<CustomConfigProps, "loadCustomConfigFun" | "loadDefaultConfigFun" | "saveCustomConfigFun">,
   meta: Ref<Meta | null>,
 ) {
   /* ---------------- 状态 ---------------- */
 
   /** 用户自定义配置（列的 visible/order/width，以及用户默认分页大小） */
   const customConfigs = ref<CustomConfig>({ columns: {} });
+
+  /** 业务预设的默认配置（loadDefaultConfigFun 返回值；用于重置草稿与默认态判定） */
+  const defaultConfigs = ref<CustomConfig | null>(null);
+
+  /** 当前生效的列设置是否来自默认配置（保存分页大小时据此避免把默认列固化进用户配置） */
+  const columnsFromDefault = ref(false);
 
   /** 自定义配置加载态：loadCustomConfigs 进行中为 true */
   const customConfigLoading = ref(false);
@@ -80,20 +88,41 @@ export function useCustomConfig(
 
   /* ---------------- 配置加载与持久化 ---------------- */
 
-  /** 加载用户自定义配置（含列设置与默认分页大小；返回 null 按空配置处理）。
+  /**
+   * 按默认配置（loadDefaultConfigFun）生成草稿：候选列同 generateDraftColumns，
+   * 但 visible/order/width 取自 defaultConfigs（缺省时全部显示、按 displayOrder、空宽度）。
+   * 供「重置」按钮与「是否默认态」判定共用。
+   */
+  function defaultDraftColumns(): DraftColumn[] {
+    const sorted = displayableColumns(meta.value?.columns ?? []);
+    const cfg = defaultConfigs.value?.columns ?? {};
+    const merged = sorted.map((col, idx) => ({ col, cfg: cfg[col.propertyPath], idx }));
+    merged.sort((a, b) => (a.cfg?.order ?? a.idx) - (b.cfg?.order ?? b.idx));
+    return merged.map(({ col, cfg: c }) => ({
+      propertyPath: col.propertyPath,
+      displayName: col.displayName ?? col.propertyPath,
+      visible: c?.visible ?? true,
+      width: c?.width ?? "",
+    }));
+  }
+
+  /** 加载用户自定义配置（含列设置与默认分页大小）。
+   *  自定义配置无列级内容（返回 null / 空 columns）时回落到默认配置；
    *  进行中将 customConfigLoading 置 true（含 watch 触发的内部调用） */
   async function loadCustomConfigs(signal?: AbortSignal): Promise<void> {
     customConfigLoading.value = true;
     try {
-      if (!props.loadCustomConfigFun) {
-        customConfigs.value = { columns: {} };
-        return;
-      }
-      const loaded = (await props.loadCustomConfigFun(signal)) ?? { columns: {} };
-      customConfigs.value = loaded;
-      // 应用用户上次选择的每页条数
-      if (loaded.pageSize !== undefined) {
-        defaultPageSize.value = loaded.pageSize;
+      const [custom, defaults] = await Promise.all([
+        props.loadCustomConfigFun ? props.loadCustomConfigFun(signal) : null,
+        props.loadDefaultConfigFun ? props.loadDefaultConfigFun(signal) : null,
+      ]);
+      defaultConfigs.value = defaults ?? null;
+      columnsFromDefault.value = !hasCustomColumns(custom);
+      const resolved = resolveConfig(custom, defaults);
+      customConfigs.value = resolved;
+      // 应用用户上次选择的每页条数（自定义优先，其次默认配置）
+      if (resolved.pageSize !== undefined) {
+        defaultPageSize.value = resolved.pageSize;
       }
     } finally {
       customConfigLoading.value = false;
@@ -102,12 +131,17 @@ export function useCustomConfig(
 
   /**
    * 用户切换每页条数时调用：更新内部状态并持久化为默认分页大小
-   * （保留已有列设置）。父组件（Table）经 defineExpose 透传此方法。 */
+   * （保留已有列设置）。当前列设置来自默认配置时不写入 columns，
+   * 避免把默认列固化成用户配置、导致后续默认配置变更不再生效。
+   * 父组件（Table）经 defineExpose 透传此方法。 */
   function updateDefaultPageSize(size: number): void {
     defaultPageSize.value = size;
-    const configs: CustomConfig = { pageSize: size, columns: customConfigs.value.columns };
+    const configs: CustomConfig = {
+      pageSize: size,
+      columns: columnsFromDefault.value ? {} : customConfigs.value.columns,
+    };
     props.saveCustomConfigFun?.(configs);
-    customConfigs.value = configs;
+    customConfigs.value = { pageSize: size, columns: customConfigs.value.columns };
   }
 
   /* ---------------- 列宽拖拽（header-dragend） ---------------- */
@@ -134,6 +168,8 @@ export function useCustomConfig(
    */
   function updateColumnWidth(propertyPath: string, width: number): void {
     const prev = customConfigs.value.columns[propertyPath];
+    // 拖宽是用户自定义行为：生效列设置从此固化，不再跟随默认配置
+    columnsFromDefault.value = false;
     customConfigs.value = {
       ...customConfigs.value,
       columns: {
@@ -171,18 +207,12 @@ export function useCustomConfig(
   }
 
   /**
-   * 重置草稿：恢复到「默认状态」——全部可见、按 displayOrder 排序、清空宽度。
-   * 与 generateDraftColumns 的区别：忽略 CustomConfig 的 order/visible/width，
-   * 直接用 meta 的 displayOrder 顺序与默认值。
+   * 重置草稿：恢复到「默认状态」——即 loadDefaultConfigFun 提供的默认配置
+   * （未提供时为全部可见、按 displayOrder 排序、清空宽度）。
+   * 与 generateDraftColumns 的区别：忽略用户 CustomConfig 的 order/visible/width。
    */
   function resetDraft(): void {
-    const sorted = displayableColumns(meta.value?.columns ?? []);
-    draftColumns.value = sorted.map((col) => ({
-      propertyPath: col.propertyPath,
-      displayName: col.displayName ?? col.propertyPath,
-      visible: true,
-      width: "",
-    }));
+    draftColumns.value = defaultDraftColumns();
   }
 
   /** 调整草稿中某列的顺序（上移/下移） */
@@ -195,11 +225,12 @@ export function useCustomConfig(
     draftColumns.value = arr;
   }
 
-  /** 保存列设置：默认状态（含重置后未再修改）保存空 columns；否则保存全量草稿 */
+  /** 保存列设置：与默认配置一致（含重置后未再修改）保存空 columns（表示继续跟随默认）；
+   *  否则保存全量草稿 */
   async function saveConfigDialog(): Promise<void> {
-    const sorted = displayableColumns(meta.value?.columns ?? []);
-    const isDefault = draftColumns.value.length === sorted.length && draftColumns.value.every((d, i) =>
-      d.propertyPath === sorted[i]?.propertyPath && d.visible && d.width === "",
+    const defaults = defaultDraftColumns();
+    const isDefault = draftColumns.value.length === defaults.length && draftColumns.value.every((d, i) =>
+      d.propertyPath === defaults[i]?.propertyPath && d.visible === defaults[i]?.visible && d.width === defaults[i]?.width,
     );
     const columns: Record<string, CustomColumnConfig> = {};
     if (!isDefault) {
@@ -214,7 +245,11 @@ export function useCustomConfig(
     }
     const configs: CustomConfig = { pageSize: defaultPageSize.value, columns };
     await props.saveCustomConfigFun?.(configs);
-    customConfigs.value = configs;
+    // 生效配置重新解析：空 columns 时回落到默认配置的列
+    columnsFromDefault.value = isDefault;
+    const resolved = resolveConfig(configs, defaultConfigs.value);
+    customConfigs.value = resolved;
+    if (resolved.pageSize !== undefined) defaultPageSize.value = resolved.pageSize;
     configDialogVisible.value = false;
   }
 

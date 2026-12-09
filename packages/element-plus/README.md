@@ -136,7 +136,8 @@ All props of the three wrapped components are **flattened** onto `YsTablePage` (
 | `pageSizes` | `number[]` | `[10,20,50,100]` | Page-size dropdown options. |
 | `showCheckbox` | `boolean` | `false` | Show the selection column. `v-model:show-checkbox`. |
 | `columnResizable` | `boolean` | `true` | Allow dragging column borders. `v-model:column-resizable`. |
-| `loadCustomConfigFun` | `loadCustomConfigFunc` | — | Load saved column config / default page size. |
+| `loadCustomConfigFun` | `loadCustomConfigFunc` | — | Load saved column config / default page size. Falls back to `loadDefaultConfigFun` when it returns `null` or an empty `columns` map (first use, reset). |
+| `loadDefaultConfigFun` | `loadDefaultConfigFunc` | — | Business-preset default column config / page size. Applies when no custom columns exist, and is what the config dialog's "reset" restores. |
 | `saveCustomConfigFun` | `saveCustomConfigFunc` | — | Persist column config / default page size. |
 | `exportPageSize` | `number` | `1000` | Page size used while streaming "export all". |
 | `exportorFunc` | `ExportApiFunc` | — | Export implementation factory (e.g. `createExcelJsExportApiFunc()`). Falls back to a console stub. |

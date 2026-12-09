@@ -1,6 +1,5 @@
 import { useCallback, useMemo, useState } from "react";
 import { FilterInfo, Operator, con, filter as filterFn } from "@ys-knife-crud/core";
-import type { FilterInfo as FilterInfoType } from "@ys-knife-crud/core";
 
 /**
  * 文本多字段模糊查询逻辑：UI 库无关（与 Vue 版 useMultiTextFilterItem 对应）。
@@ -49,7 +48,6 @@ export function useMultiTextFilterItem(
     const parts = paths.map((p) => filterFn(p, op, con(value)));
     if (parts.length === 1) return parts[0] as unknown as FilterInfo;
     return FilterInfo.createOr(...(parts as unknown as FilterInfo[])) as unknown as FilterInfo;
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [value, pathsKey, props.op]);
 
   const reset = useCallback((): void => setValue(initial), [initial]);

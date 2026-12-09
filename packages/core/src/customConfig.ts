@@ -17,7 +17,34 @@ export interface CustomConfig {
 /** 加载自定义配置；返回 null 表示「尚未保存过配置」，调用方按空配置处理 */
 export type loadCustomConfigFunc = (signal?: AbortSignal) => Promise<CustomConfig | null>
 
+/**
+ * 加载默认配置（业务预设的列设置与默认分页大小）。
+ * 用户首次使用、或重置列设置后（自定义配置无列级内容）时生效；
+ * 返回 null 表示未提供默认配置。
+ */
+export type loadDefaultConfigFunc = (signal?: AbortSignal) => Promise<CustomConfig | null>
+
 export type saveCustomConfigFunc = (config: CustomConfig, signal?: AbortSignal) => Promise<void>
+
+/** 自定义配置里是否真的含列级设置：空 columns 视为「未自定义」，回落到默认配置 */
+export function hasCustomColumns(config: CustomConfig | null | undefined): boolean {
+    return !!config && Object.keys(config.columns).length > 0;
+}
+
+/**
+ * 解析生效配置，规则：
+ * - columns 整体替换：自定义配置含列级设置就完全用自定义的列，否则用默认配置的列；
+ * - pageSize 逐字段回落：自定义优先，其次默认配置。
+ */
+export function resolveConfig(
+    custom: CustomConfig | null | undefined,
+    defaults: CustomConfig | null | undefined,
+): CustomConfig {
+    return {
+        columns: hasCustomColumns(custom) ? custom!.columns : (defaults?.columns ?? {}),
+        pageSize: custom?.pageSize ?? defaults?.pageSize,
+    };
+}
 
 export function constConfig(config: CustomConfig): loadCustomConfigFunc {
     return () => Promise.resolve(config);

@@ -36,6 +36,8 @@ const props = defineProps({
   columnResizable: { type: Boolean, default: true },
   stickyHeader: { type: Boolean, default: false },
   loadCustomConfigFun: { type: Function as PropType<NonNullable<CoreTableProps["loadCustomConfigFun"]>>, required: false },
+  /** 业务预设的默认列设置/默认分页大小：首次使用或重置列设置后生效 */
+  loadDefaultConfigFun: { type: Function as PropType<NonNullable<CoreTableProps["loadDefaultConfigFun"]>>, required: false },
   saveCustomConfigFun: { type: Function as PropType<NonNullable<CoreTableProps["saveCustomConfigFun"]>>, required: false },
   exportPageSize: { type: Number, default: 1000 },
   exportorFunc: { type: Function as PropType<NonNullable<CoreTableProps["exportorFunc"]>>, required: false },
@@ -119,6 +121,7 @@ const tableProps = computed(() => ({
   columnResizable: props.columnResizable,
   stickyHeader: props.stickyHeader,
   loadCustomConfigFun: props.loadCustomConfigFun,
+  loadDefaultConfigFun: props.loadDefaultConfigFun,
   saveCustomConfigFun: props.saveCustomConfigFun,
   exportPageSize: props.exportPageSize,
   exportorFunc: props.exportorFunc,

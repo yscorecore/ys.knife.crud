@@ -2,7 +2,7 @@ import type { Meta, MetaFunc } from "./meta"
 import type { LoadDataFunc } from "./page"
 import { type PagedList } from "ys.knife.query.js"
 import type { RowActionsFunc } from "./action"
-import type { loadCustomConfigFunc as loadCustomConfigFunc, saveCustomConfigFunc } from "./customConfig"
+import type { loadCustomConfigFunc as loadCustomConfigFunc, loadDefaultConfigFunc, saveCustomConfigFunc } from "./customConfig"
 import type { ExportApiFunc } from "./export"
 
 /**
@@ -55,7 +55,12 @@ export interface ViewProps {
  * 自定义列的配置 props
  */
 export interface CustomConfigProps {
+    /** 可选。加载用户已保存的列设置/默认分页大小；
+     *  返回 null 或 columns 为空（首次使用 / 重置过列设置）时回落到 loadDefaultConfigFun */
     readonly loadCustomConfigFun?: loadCustomConfigFunc;
+    /** 可选。业务预设的默认列设置/默认分页大小：
+     *  用户首次使用、重置列设置后作为生效配置；重置按钮也恢复到这份默认态 */
+    readonly loadDefaultConfigFun?: loadDefaultConfigFunc;
     readonly saveCustomConfigFun?: saveCustomConfigFunc;
 }
 export interface ExportExcelProps {

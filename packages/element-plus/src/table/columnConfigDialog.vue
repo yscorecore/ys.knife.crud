@@ -26,8 +26,10 @@ import { useCustomConfig } from "@ys-knife-crud/vue";
  * TableApi.openConfigDialog() 打开本面板。
  */
 const props = defineProps({
-  /** 加载自定义配置（含列设置与用户默认分页大小；返回 null 按空配置处理） */
+  /** 加载自定义配置（含列设置与用户默认分页大小；返回 null 或 columns 为空时回落到默认配置） */
   loadCustomConfigFun: { type: Function as PropType<NonNullable<import("@ys-knife-crud/core").TableProps["loadCustomConfigFun"]>>, required: false },
+  /** 业务预设的默认列设置/默认分页大小：首次使用或重置列设置后生效 */
+  loadDefaultConfigFun: { type: Function as PropType<NonNullable<import("@ys-knife-crud/core").TableProps["loadDefaultConfigFun"]>>, required: false },
   /** 保存自定义配置（含列设置与用户默认分页大小） */
   saveCustomConfigFun: { type: Function as PropType<NonNullable<import("@ys-knife-crud/core").TableProps["saveCustomConfigFun"]>>, required: false },
   /** 列元数据（候选列取 meta 中 showForDisplay=true 的列） */
@@ -45,6 +47,7 @@ const props = defineProps({
  * 条数时的「更新状态 + 持久化」组合动作——父组件经 defineExpose 透传。 */
 const customConfigProps: CustomConfigProps = {
   get loadCustomConfigFun() { return props.loadCustomConfigFun; },
+  get loadDefaultConfigFun() { return props.loadDefaultConfigFun; },
   get saveCustomConfigFun() { return props.saveCustomConfigFun; },
 };
 

@@ -62,8 +62,10 @@ const props = defineProps({
    * TableApi.setStickyHeader 切换（组件内部维护状态，同时照常派发 update 事件）。
    */
   stickyHeader: { type: Boolean, default: false },
-  /** 加载自定义配置（含列设置与用户默认分页大小；返回 null 按空配置处理） */
+  /** 加载自定义配置（含列设置与用户默认分页大小；返回 null 或 columns 为空时回落到默认配置） */
   loadCustomConfigFun: { type: Function as PropType<NonNullable<CoreTableProps["loadCustomConfigFun"]>>, required: false },
+  /** 业务预设的默认列设置/默认分页大小：首次使用或重置列设置后生效 */
+  loadDefaultConfigFun: { type: Function as PropType<NonNullable<CoreTableProps["loadDefaultConfigFun"]>>, required: false },
   /** 保存自定义配置（含列设置与用户默认分页大小） */
   saveCustomConfigFun: { type: Function as PropType<NonNullable<CoreTableProps["saveCustomConfigFun"]>>, required: false },
   /** 导出「所有数据」时每次分页拉取的条数，默认 1000（独立于界面分页大小） */
@@ -733,6 +735,7 @@ const tableApi: TableApi = {
          Table 不渲染入口按钮，外部经 openConfigDialog() 打开；
          innerPageSize 经 defineExpose 暴露 defaultPageSize/updateDefaultPageSize 由 Table 主动读写） -->
     <ColumnConfigDialog ref="configDialogRef" :load-custom-config-fun="loadCustomConfigFun"
+      :load-default-config-fun="loadDefaultConfigFun"
       :save-custom-config-fun="saveCustomConfigFun" :meta="meta" />
   </div>
 </template>

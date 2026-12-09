@@ -56,10 +56,13 @@ import {
 
 Manages the user's column configuration (visibility, order, width) and the user's default page size. Reads `meta` to determine which columns are candidates (`showForDisplay === true`).
 
+When `loadCustomConfigFun` returns `null` or an empty `columns` map (first use, or after resetting the column settings), the resolved config falls back to `loadDefaultConfigFun`; the config dialog's "reset" also restores that default.
+
 ```ts
 const props = defineProps<{
   showCustomConfig: boolean;
   loadCustomConfigFun?: loadCustomConfigFunc;
+  loadDefaultConfigFun?: loadDefaultConfigFunc;
   saveCustomConfigFun?: saveCustomConfigFunc;
 }>();
 

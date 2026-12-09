@@ -7,6 +7,9 @@ export default defineConfig({
   resolve: {
     alias: {
       // 开发期直接指向组件库源码，免去先 build 组件库
+      "@ys-knife-crud/core": fileURLToPath(
+        new URL("../core/src/index.ts", import.meta.url)
+      ),
       "@ys-knife-crud/antd": fileURLToPath(
         new URL("../antd/src/index.ts", import.meta.url)
       ),

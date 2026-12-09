@@ -9,6 +9,7 @@ import FooterPage from "./pages/table/FooterPage";
 import UnknownTotalPage from "./pages/table/UnknownTotalPage";
 import CheckboxPage from "./pages/table/CheckboxPage";
 import CustomPage from "./pages/table/CustomPage";
+import DefaultConfigPage from "./pages/table/DefaultConfigPage";
 import ComboPage from "./pages/table/ComboPage";
 import ExportPage from "./pages/table/ExportPage";
 import CustomExportPage from "./pages/table/CustomExportPage";
@@ -87,6 +88,11 @@ export const demoPages = [
     component: CheckboxPage,
   },
   { id: "table-custom", label: "自定义列表格（外部列设置入口）", component: CustomPage },
+  {
+    id: "table-default-config",
+    label: "默认列配置（loadDefaultConfigFun 业务预设）",
+    component: DefaultConfigPage,
+  },
   {
     id: "table-combo",
     label: "可勾选 + 自定义列表格（showCheckbox + 外部列设置）",

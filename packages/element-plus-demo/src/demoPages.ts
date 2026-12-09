@@ -9,6 +9,7 @@ import FooterTablePage from "./pages/table/FooterTablePage.vue";
 import UnknownTotalTablePage from "./pages/table/UnknownTotalTablePage.vue";
 import CheckboxTablePage from "./pages/table/CheckboxTablePage.vue";
 import CustomTablePage from "./pages/table/CustomTablePage.vue";
+import DefaultConfigTablePage from "./pages/table/DefaultConfigTablePage.vue";
 import ComboTablePage from "./pages/table/ComboTablePage.vue";
 import ExportTablePage from "./pages/table/ExportTablePage.vue";
 import CustomExportTablePage from "./pages/table/CustomExportTablePage.vue";
@@ -81,6 +82,11 @@ export const demoPages = [
     component: CheckboxTablePage,
   },
   { id: "table-custom", label: "自定义列表格（外部列设置入口）", component: CustomTablePage },
+  {
+    id: "table-default-config",
+    label: "默认列配置（loadDefaultConfigFun 业务预设）",
+    component: DefaultConfigTablePage,
+  },
   {
     id: "table-combo",
     label: "可勾选 + 自定义列表格（showCheckbox + 外部列设置）",

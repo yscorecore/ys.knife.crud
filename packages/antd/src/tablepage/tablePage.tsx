@@ -65,6 +65,8 @@ export interface YsTablePageProps {
   columnResizable?: boolean;
   stickyHeader?: boolean;
   loadCustomConfigFun?: NonNullable<CoreTableProps["loadCustomConfigFun"]>;
+  /** 业务预设的默认列设置/默认分页大小：首次使用或重置列设置后生效 */
+  loadDefaultConfigFun?: NonNullable<CoreTableProps["loadDefaultConfigFun"]>;
   saveCustomConfigFun?: NonNullable<CoreTableProps["saveCustomConfigFun"]>;
   exportPageSize?: number;
   exportorFunc?: ExportApiFunc;
@@ -169,6 +171,7 @@ export const YsTablePage = forwardRef<YsTablePageApi, YsTablePageProps>(
       columnResizable = true,
       stickyHeader = false,
       loadCustomConfigFun,
+      loadDefaultConfigFun,
       saveCustomConfigFun,
       exportPageSize = 1000,
       exportorFunc,
@@ -418,6 +421,7 @@ export const YsTablePage = forwardRef<YsTablePageApi, YsTablePageProps>(
             columnResizable={columnResizable}
             stickyHeader={stickyHeader}
             loadCustomConfigFun={loadCustomConfigFun}
+            loadDefaultConfigFun={loadDefaultConfigFun}
             saveCustomConfigFun={saveCustomConfigFun}
             exportPageSize={exportPageSize}
             exportorFunc={exportorFunc}
