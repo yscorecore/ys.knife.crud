@@ -108,7 +108,7 @@ op 内部固定为 `Operator.Between`，不暴露 op prop。**两端都选满**�
 | propertyPath | `string` | (required) | 实体属性路径 |
 | defaultValue | `string \| number \| null \| (string \| number)[]` | `undefined` | 初始值，单选用标量、多选用数组 |
 | placeholder | `string` | `"请选择"` | 单选未选时的占位文本 |
-| optionsSource | `EnumOptionsSource` | (required) | `() => Promise<EnumOption[]>`，`onMounted` 调用一次 |
+| optionsSource | `EnumOptionsSource` | (required) | `() => EnumOption[]`（同步），组件初始化时调用一次 |
 | multiple | `boolean` | `false` | 多选模式用标签式选项渲染 |
 | clearable | `boolean` | `true` | 单选模式是否显示清除按钮 |
 

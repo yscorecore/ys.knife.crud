@@ -82,19 +82,15 @@ const { rootGroup, fieldTypeOf, filter: filterInfo, reset } = advApi;
 
 /* ---- enum 选项按需加载：字段被选中且类型为 enum 时加载对应数据源一次 ---- */
 const optionsMap = ref<Record<string, EnumOption[]>>({});
+/** 数据源已改为纯同步，不再产生 loading 状态；保留空对象以维持 context 契约 */
 const loadingMap = ref<Record<string, boolean>>({});
 
-async function ensureOptions(propertyPath: string): Promise<void> {
+/** 取选项并缓存（列上直接声明选项数组，已取过则跳过） */
+function ensureOptions(propertyPath: string): void {
   const src = props.columns.find((c) => c.propertyPath === propertyPath)?.enumOptionsSource;
   if (!src) return;
-  // 已加载或正在加载则跳过（同步置 loading，防止同一 tick 重复请求）
-  if (optionsMap.value[propertyPath] || loadingMap.value[propertyPath]) return;
-  loadingMap.value[propertyPath] = true;
-  try {
-    optionsMap.value[propertyPath] = await src();
-  } finally {
-    loadingMap.value[propertyPath] = false;
-  }
+  if (optionsMap.value[propertyPath]) return;
+  optionsMap.value[propertyPath] = src;
 }
 
 /** 递归遍历条件树，收集所有 enum 字段的 propertyPath */

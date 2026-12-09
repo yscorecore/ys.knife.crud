@@ -68,7 +68,7 @@ const columns: Column[] = [
     // enumOptionsSource 命中后按 enum 渲染（优先级高于 dataTypeName）
     dataTypeName: "string",
     showForDisplay: true,
-    enumOptionsSource: loadStatusOptions,
+    enumOptionsSource: loadStatusOptions(),
   },
   {
     propertyPath: "secret",
@@ -78,8 +78,7 @@ const columns: Column[] = [
   },
 ];
 
-async function loadStatusOptions(): Promise<EnumOption[]> {
-  await new Promise((resolve) => setTimeout(resolve, 200));
+function loadStatusOptions(): EnumOption[] {
   return [
     { label: "在职", value: 1 },
     { label: "离职", value: 2 },

@@ -107,12 +107,12 @@ function onRefresh(): void {
 // 快速查询标签（简单/高级共享，保存的预设点击直接触发查询）
 const quickQueries = ref<SavedQuery[]>([]);
 
-function loadStatusOptions(): Promise<EnumOption[]> {
-  return Promise.resolve([
+function loadStatusOptions(): EnumOption[] {
+  return [
     { label: "在职", value: 1 },
     { label: "离职", value: 2 },
     { label: "试用", value: 3 },
-  ]);
+  ];
 }
 
 // 高级查询模式可用的字段（enum 列在列上声明 enumOptionsSource）
@@ -126,7 +126,7 @@ const advancedColumns: Column[] = [
     displayName: "状态",
     dataTypeName: "string",
     showForDisplay: true,
-    enumOptionsSource: loadStatusOptions,
+    enumOptionsSource: loadStatusOptions(),
   },
 ];
 </script>
@@ -154,7 +154,7 @@ const advancedColumns: Column[] = [
         label="状态"
         property-path="status"
         :op="Operator.Equals"
-        :options-source="loadStatusOptions"
+        :options-source="loadStatusOptions()"
         placeholder="选择状态"
       />
       <ys-date-range-filter-item

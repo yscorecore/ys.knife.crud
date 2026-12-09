@@ -9,8 +9,8 @@ import "./textFilterItem.css";
 export interface TextFilterItemProps {
   /** 显示标签（渲染在控件上方） */
   label: string;
-  /** 运算符；常传 Operator.Contains，也可传 Equals/StartsWith/EndsWith 等 */
-  op: Operator;
+  /** 运算符；缺省 Operator.Equals，也可传 Contains/StartsWith/EndsWith 等 */
+  op?: Operator;
   /** 实体属性路径（FilterInfo.left），如 "name" / "user.name" */
   propertyPath: string;
   /** 初始值；缺省为空字符串 */

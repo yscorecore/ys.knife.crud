@@ -1,6 +1,6 @@
-import { forwardRef, useEffect, useImperativeHandle, useMemo, useRef, useState } from "react";
+import { forwardRef, useImperativeHandle, useMemo } from "react";
 import { Select } from "antd";
-import type { EnumOption, EnumOptionsSource, FilterItemApi, Operator } from "@ys-knife-crud/core";
+import type { EnumOptionsSource, FilterItemApi, Operator } from "@ys-knife-crud/core";
 import { useEnumFilterItem } from "@ys-knife-crud/react";
 import { YsFilterItemLayout } from "./filterItemLayout";
 import "./enumFilterItem.css";
@@ -8,15 +8,15 @@ import "./enumFilterItem.css";
 export interface EnumFilterItemProps {
   /** 显示标签（渲染在控件上方） */
   label: string;
-  /** 运算符；仅单选模式使用，多选模式按 1 项 Equals / 2+ 项 In 自动派生 */
-  op: Operator;
+  /** 运算符；仅单选模式使用，缺省 Operator.Equals；多选模式按 1 项 Equals / 2+ 项 In 自动派生 */
+  op?: Operator;
   /** 实体属性路径（FilterInfo.left），如 "status" / "user.roleId" */
   propertyPath: string;
   /** 初始值；单选为单值（null=未选），多选为数组（空数组=未选） */
   defaultValue?: string | number | boolean | (string | number | boolean)[] | null;
   /** 占位文本 */
   placeholder?: string;
-  /** 选项数据源：返回 Promise<EnumOption[]> */
+  /** 选项数据源：同步返回 EnumOption[]（字典由使用方预先加载） */
   optionsSource: EnumOptionsSource;
   /** 是否可清空，默认 true */
   clearable?: boolean;
@@ -37,27 +37,15 @@ export const YsEnumFilterItem = forwardRef<FilterItemApi, EnumFilterItemProps>(
       multiple: props.multiple,
     });
 
-    const [options, setOptions] = useState<EnumOption[]>([]);
-    const [loading, setLoading] = useState(false);
-    const sourceRef = useRef(props.optionsSource);
-    sourceRef.current = props.optionsSource;
-
-    // 与 Vue 版一致：仅在挂载时调用一次 optionsSource 加载选项。
-    useEffect(() => {
-      let alive = true;
-      setLoading(true);
-      sourceRef
-        .current()
-        .then((opts) => {
-          if (alive) setOptions(opts);
-        })
-        .finally(() => {
-          if (alive) setLoading(false);
-        });
-      return () => {
-        alive = false;
-      };
-    }, []);
+    // 选项直接来自传入的数组（字典由使用方预先加载），父级更新时自动重算
+    const selectOptions = useMemo(
+      () =>
+        props.optionsSource.map((opt) => ({
+          label: opt.label,
+          value: opt.value as string | number,
+        })),
+      [props.optionsSource],
+    );
 
     const api = useMemo<FilterItemApi>(
       () => ({
@@ -71,11 +59,6 @@ export const YsEnumFilterItem = forwardRef<FilterItemApi, EnumFilterItemProps>(
 
     useImperativeHandle(ref, () => api, [api]);
 
-    const selectOptions = options.map((opt) => ({
-      label: opt.label,
-      value: opt.value as string | number,
-    }));
-
     return (
       <YsFilterItemLayout label={props.label} api={api}>
         {props.multiple ? (
@@ -86,7 +69,6 @@ export const YsEnumFilterItem = forwardRef<FilterItemApi, EnumFilterItemProps>(
             onChange={(v: (string | number)[]) => setValue(v)}
             placeholder={props.placeholder}
             allowClear={props.clearable ?? true}
-            loading={loading}
           />
         ) : (
           <Select
@@ -95,7 +77,6 @@ export const YsEnumFilterItem = forwardRef<FilterItemApi, EnumFilterItemProps>(
             onChange={(v: string | number) => setValue(v ?? null)}
             placeholder={props.placeholder}
             allowClear={props.clearable ?? true}
-            loading={loading}
           />
         )}
       </YsFilterItemLayout>

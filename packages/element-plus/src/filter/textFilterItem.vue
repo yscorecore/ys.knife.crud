@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { type PropType } from "vue";
-import type { FilterItemApi, Operator } from "@ys-knife-crud/core";
+import { Operator } from "@ys-knife-crud/core";
+import type { FilterItemApi } from "@ys-knife-crud/core";
 import { useTextFilterItem, type TextFilterItemProps } from "@ys-knife-crud/vue";
 import YsFilterItemLayout from "./filterItemLayout.vue";
 
@@ -30,12 +31,11 @@ const props = defineProps({
   /** 显示标签（渲染在控件左侧） */
   label: { type: String, required: true },
   /**
-   * 运算符；字符串 enum 跨包用 String as PropType<Operator>（运行时为 string），
-   * 避免 defineProps<泛型> 跨包类型解析丢字段（同 table.vue 的 viewMode 范式）。
-   * 常传 Operator.Contains，但声明方可传任意 string 类型适用的 Operator
-   * （Equals/StartsWith/EndsWith/Contains 等）。
+   * 运算符；字符串 enum 跨包用 String as PropType<Operator>（运行时为 string）。
+   * 缺省 Operator.Equals，声明方可传任意 string 类型适用的 Operator
+   * （Contains/StartsWith/EndsWith 等）。
    */
-  op: { type: String as PropType<Operator>, required: true },
+  op: { type: String as PropType<Operator>, required: false, default: Operator.Equals },
   /** 实体属性路径（FilterInfo.left），如 "name" / "user.name" */
   propertyPath: { type: String, required: true },
   /** 初始值；缺省为空字符串 */

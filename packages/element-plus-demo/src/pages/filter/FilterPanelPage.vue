@@ -38,14 +38,13 @@ function onReset(): void {
 }
 
 /**
- * 枚举 FilterItem 异步数据源:模拟一次远程拉取,返回 {label, value}[] 结构。
- * 实际场景中可替换为 fetch/axios 调用;函数只在组件 onMounted 调用一次。
+ * 枚举 FilterItem 数据源:同步返回 {label, value}[] 结构。
+ * 实际场景中可替换为同步读取本地字典/常量;函数只在组件 onMounted 调用一次。
  * - value: 选中值(送入 v-model 与 filter,作为 con 包装的值)
  * - label: 显示文本(el-option :label,只能是字符串,声明方负责转字符串)
  * 字段提取由数据源函数自己完成,组件端不再需要 keyProperty/valueProperty。
  */
-async function loadStatusOptions(): Promise<EnumOption[]> {
-  await new Promise((resolve) => setTimeout(resolve, 200));
+function loadStatusOptions(): EnumOption[] {
   return [
     { label: "Active", value: 1 },
     { label: "Inactive", value: 2 },
@@ -55,11 +54,10 @@ async function loadStatusOptions(): Promise<EnumOption[]> {
 }
 
 /**
- * 枚举 FilterItem 多选模式异步数据源:返回 {label, value}[] 结构。
+ * 枚举 FilterItem 多选模式数据源:同步返回 {label, value}[] 结构。
  * 多选模式下:1 项自动用 Equals,2+ 项自动用 In(声明方 op 被忽略)。
  */
-async function loadTagOptions(): Promise<EnumOption[]> {
-  await new Promise((resolve) => setTimeout(resolve, 200));
+function loadTagOptions(): EnumOption[] {
   return [
     { label: "开发", value: "dev" },
     { label: "设计", value: "design" },
@@ -111,14 +109,14 @@ async function loadTagOptions(): Promise<EnumOption[]> {
         label="状态（equals）"
         property-path="status"
         :op="Operator.Equals"
-        :options-source="loadStatusOptions"
+        :options-source="loadStatusOptions()"
         placeholder="选择状态"
       />
       <ys-enum-filter-item
         label="标签（in，多选）"
         property-path="tags"
         :op="Operator.In"
-        :options-source="loadTagOptions"
+        :options-source="loadTagOptions()"
         placeholder="选择标签（可多选）"
         multiple
       />

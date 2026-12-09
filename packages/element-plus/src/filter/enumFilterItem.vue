@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, type PropType } from "vue";
-import type { EnumOption, EnumOptionsSource, FilterItemApi, Operator } from "@ys-knife-crud/core";
+import { computed, type PropType } from "vue";
+import { Operator } from "@ys-knife-crud/core";
+import type { EnumOption, EnumOptionsSource, FilterItemApi } from "@ys-knife-crud/core";
 import { useEnumFilterItem, type EnumFilterItemProps } from "@ys-knife-crud/vue";
 import YsFilterItemLayout from "./filterItemLayout.vue";
 
@@ -18,10 +19,10 @@ defineOptions({ name: "YsEnumFilterItem" });
  *   - 0 项 → filterInfo 返回 null（panel 端聚合时跳过）
  *   - 1 项 → Operator.Equals（自动）
  *   - 2+ 项 → Operator.In（自动）
- * - optionsSource：函数类型，返回 Promise<EnumOption[]>；使用方在数据源里把字段
+ * - optionsSource：函数类型，同步返回 EnumOption[]（字典由使用方预先加载）；使用方在数据源里把字段
  *   提取成 {label, value} 结构,组件端用 opt.value 作选中值、opt.label 作显示文本,
  *   不用再传 keyProperty/valueProperty
- * - onMounted 调 optionsSource() 加载选项,存入 options ref；loading 状态控制 el-select loading
+ * - 初始化时同步调用 optionsSource() 取选项存入 options ref（纯同步，字典由使用方预先加载）
  *   （panel 注册/反注册由 YsFilterItemLayout 接管,传 api prop；本组件 onMounted 只管加载选项）
  *
  * 跨包类型解析：api 对象用 as unknown as FilterItemApi 绕过结构性比较（同其他 FilterItem）。
@@ -33,10 +34,10 @@ const props = defineProps({
   label: { type: String, required: true },
   /**
    * 运算符；字符串 enum 跨包用 String as PropType<Operator>（运行时为 string）。
-   * 仅单选模式（multiple=false）下使用；多选模式下被 composable 忽略，
+   * 仅单选模式（multiple=false）下使用，缺省 Operator.Equals；多选模式下被 composable 忽略，
    * 按「1 项→Equals，2+ 项→In」自动派生。
    */
-  op: { type: String as PropType<Operator>, required: true },
+  op: { type: String as PropType<Operator>, required: false, default: Operator.Equals },
   /** 实体属性路径（FilterInfo.left），如 "status" / "user.roleId" */
   propertyPath: { type: String, required: true },
   /**
@@ -50,13 +51,13 @@ const props = defineProps({
   /** 占位文本 */
   placeholder: { type: String, required: false },
   /**
-   * 选项数据源:函数类型,返回 Promise<EnumOption[]>。
+   * 选项数据源:函数类型,同步返回 EnumOption[]。
    * 使用方在 dataFunc 里把字段提取成 {label, value} 结构,
    * 组件端直接用 opt.value 作选中值、opt.label 作显示文本,
    * 不用再传 keyProperty/valueProperty。
    * 详见 enumOptionsSource.ts 的 EnumOptionsSource / EnumOption 注释。
    */
-  optionsSource: { type: Function as PropType<EnumOptionsSource>, required: true },
+  optionsSource: { type: Array as PropType<EnumOptionsSource>, required: true },
   /** 是否可清空，默认 true */
   clearable: { type: Boolean, default: true },
   /** 是否多选；默认 false。多选时 2+ 项用 In，1 项用 Equals，0 项返回 null */
@@ -76,20 +77,9 @@ const selectValue = computed({
   },
 });
 
-/* 选项数据 + loading 状态：optionsSource() 在 onMounted 调用一次，结果存入 options ref。
- * 不在 composable 中处理，因为 loading 状态、错误处理都是 UI 层关注点。
+/* 选项数据：直接使用传入的数组（字典由使用方预先加载），父级更新时自动跟随。
  * layout 的 onMounted 先于本组件 onMounted 执行（子先于父），register 已先发生。 */
-const options = ref<EnumOption[]>([]);
-const loading = ref(false);
-
-onMounted(async () => {
-  loading.value = true;
-  try {
-    options.value = await props.optionsSource();
-  } finally {
-    loading.value = false;
-  }
-});
+const options = computed<EnumOption[]>(() => props.optionsSource);
 
 /* 组装稳定 API 对象：filter 是 getter，每次调用读最新 computed.value，
  * 使 panel 端的 filter computed 能 track 到本 item 的 value 变化。
@@ -112,7 +102,6 @@ defineExpose(api);
       :multiple="multiple"
       :placeholder="placeholder"
       :clearable="clearable"
-      :loading="loading"
     >
       <el-option
         v-for="opt in options"

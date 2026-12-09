@@ -33,10 +33,10 @@ import type { FilterInfo, Operator as OperatorType } from "@ys-knife-crud/core";
  */
 export interface EnumFilterItemProps {
   /**
-   * 运算符；仅在单选模式下使用（常为 Operator.Equals）。
+   * 运算符；仅在单选模式下使用，缺省 Operator.Equals。
    * 多选模式下被忽略，composable 按「1 项→Equals，2+ 项→In」自动派生。
    */
-  readonly op: OperatorType;
+  readonly op?: OperatorType;
   /** 实体属性路径（FilterInfo.left），如 "status" / "user.roleId" */
   readonly propertyPath: string;
   /**
@@ -107,7 +107,7 @@ export function useEnumFilterItem(props: EnumFilterItemProps) {
     const v = value.value as EnumSingleValue;
     if (v == null) return null;
     // 单选模式：使用声明方指定的 op
-    return filter(props.propertyPath, props.op, con(v));
+    return filter(props.propertyPath, props.op ?? Operator.Equals, con(v));
   });
 
   function reset(): void {

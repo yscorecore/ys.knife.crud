@@ -39,12 +39,12 @@ const saveCustomConfigFun = saveLocalStorageConfig("yk-crud-demo-antd-search-tab
 // 导出实现
 const exportorFunc = createExcelJsExportApiFunc();
 
-function loadStatusOptions(): Promise<EnumOption[]> {
-  return Promise.resolve([
+function loadStatusOptions(): EnumOption[] {
+  return [
     { label: "在职", value: 1 },
     { label: "离职", value: 2 },
     { label: "试用", value: 3 },
-  ]);
+  ];
 }
 
 // 高级查询模式可用的字段（enum 列在列上声明 enumOptionsSource）
@@ -58,7 +58,7 @@ const advancedColumns: Column[] = [
     displayName: "状态",
     dataTypeName: "string",
     showForDisplay: true,
-    enumOptionsSource: loadStatusOptions,
+    enumOptionsSource: loadStatusOptions(),
   },
 ];
 
@@ -272,7 +272,7 @@ export default function SearchPanelPage({ onBack }: SearchPanelPageProps) {
           label="状态"
           propertyPath="status"
           op={Operator.Equals}
-          optionsSource={loadStatusOptions}
+          optionsSource={loadStatusOptions()}
           placeholder="选择状态"
         />
         <YsDateRangeFilterItem

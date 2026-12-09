@@ -1,17 +1,11 @@
 /**
- * 枚举选项数据源契约:framework-agnostic,不依赖 Vue。
+ * 枚举选项数组契约:framework-agnostic,不依赖 Vue。
  *
- * 由 @ys-knife-crud/element-plus 的 YsEnumFilterItem 消费:
- * 组件 onMounted 调用一次,结果缓存到 options ref,用于渲染 el-select 选项。
- *
- * 设计为函数类型而非对象:使用方在 dataFunc 里把字段提取成 {label, value} 结构,
- * 不用再传 keyProperty/valueProperty——把"如何提取字段"这件事留给数据源声明方,
- * 组件端只关心 value 是选中值、label 是显示文本。
- *
- * 提供一组工厂函数(fromOptions/fromObjectItems/fromArray/fromBool)方便
- * 把常见数据形态(对象数组/原始值数组/布尔二元)转成 EnumOptionsSource。
+ * 由 YsEnumFilterItem 与高级查询面板直接消费:
+ * 组件拿到数组后直接渲染,不发起任何请求。
+ * 字典需在使用方(页面/父组件)预先加载好,以数组形式传入。
  */
-export type EnumOptionsSource = (abortController?: AbortController) => Promise<EnumOption[]>;
+export type EnumOptionsSource = EnumOption[];
 
 /**
  * 枚举选项结构:value 是选中值,label 是显示文本。
@@ -30,15 +24,14 @@ export interface EnumOption {
 }
 
 /**
- * 从已组装好的 EnumOption[] 构造数据源;静态数据场景用。
- * 内部用 Promise.resolve 包装,保持与异步数据源一致的调用契约。
+ * 恒等返回,便于统一写法(既可写裸数组,也可保留 fromOptions(...) 的形式)。
  */
 export function fromOptions(options: EnumOption[]): EnumOptionsSource {
-  return () => Promise.resolve(options);
+  return options;
 }
 
 /**
- * 从对象数组构造数据源:按 labelProperty/valueProperty 提取字段。
+ * 从对象数组构造选项数组:按 labelProperty/valueProperty 提取字段。
  * 适合后端 DTO / ORM 实体等已有字段名的数据形态,不用手动 map。
  *
  * 注意:label/value 字段的运行时类型由调用方负责保证(label 必须 string,
@@ -50,37 +43,30 @@ export function fromObjectItems<T>(
   labelProperty: keyof T,
   valueProperty: keyof T,
 ): EnumOptionsSource {
-  return () =>
-    Promise.resolve(
-      items.map((item) => ({
-        label: item[labelProperty] as string,
-        value: item[valueProperty] as string | number | boolean,
-      })),
-    );
+  return items.map((item) => ({
+    label: item[labelProperty] as string,
+    value: item[valueProperty] as string | number | boolean,
+  }));
 }
 
 /**
- * 从原始值数组构造数据源:label 与 value 同源(都是该项本身)。
+ * 从原始值数组构造选项数组:label 与 value 同源(都是该项本身)。
  * 适合状态码列表 [1, 2, 3]、标签 id 列表 ["dev", "qa"] 等简单场景。
  */
 export function fromArray(items: string[] | number[] | boolean[]): EnumOptionsSource {
-  return () =>
-    Promise.resolve(
-      items.map((item) => ({
-        label: item as string,
-        value: item as string | number | boolean,
-      })),
-    );
+  return items.map((item) => ({
+    label: item as string,
+    value: item as string | number | boolean,
+  }));
 }
 
 /**
- * 布尔二元枚举数据源:典型场景如「启用/禁用」「是/否」。
+ * 布尔二元枚举选项数组:典型场景如「启用/禁用」「是/否」。
  * value 固定为 true/false,label 由调用方指定。
  */
 export function fromBool(trueLabel: string, falseLabel: string): EnumOptionsSource {
-  return () =>
-    Promise.resolve([
-      { label: trueLabel, value: true },
-      { label: falseLabel, value: false },
-    ]);
+  return [
+    { label: trueLabel, value: true },
+    { label: falseLabel, value: false },
+  ];
 }

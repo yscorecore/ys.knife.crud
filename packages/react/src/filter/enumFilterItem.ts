@@ -8,8 +8,8 @@ import type { FilterInfo, Operator as OperatorType } from "@ys-knife-crud/core";
  * 单选：使用声明方指定的 op；多选：1 项 → Equals，2+ 项 → In（自动派生）。
  */
 export interface EnumFilterItemProps {
-  /** 运算符；仅单选模式使用 */
-  readonly op: OperatorType;
+  /** 运算符；仅单选模式使用，缺省 Operator.Equals */
+  readonly op?: OperatorType;
   /** 实体属性路径（FilterInfo.left） */
   readonly propertyPath: string;
   /** 初始值；单选为单值，多选为数组 */
@@ -73,7 +73,7 @@ export function useEnumFilterItem(props: EnumFilterItemProps): EnumFilterItemSta
     }
     const v = value as EnumSingleValue;
     if (v == null) return null;
-    return filterFn(props.propertyPath, props.op, con(v));
+    return filterFn(props.propertyPath, props.op ?? Operator.Equals, con(v));
   }, [value, isMultiple, props.propertyPath, props.op]);
 
   const reset = useCallback((): void => setValue(initial), [initial]);

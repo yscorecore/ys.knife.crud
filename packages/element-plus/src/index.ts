@@ -46,7 +46,7 @@ export {
 
 export type { ModalOptions, ModalHandle, ModalAction, DialogOptions } from "@ys-knife-crud/vue";
 
-// 枚举 FilterItem 的选项数据源类型:函数,返回 Promise<EnumOption[]>。
+// 枚举 FilterItem 的选项数据源类型:函数,同步返回 EnumOption[]。
 // 类型与工厂函数(EnumOption/EnumOptionsSource/fromOptions/fromObjectItems/fromArray/fromBool)
 // 实际定义在 @ys-knife-crud/core(element-plus 这里只是 re-export 一份,便于使用方一处 import)。
 export type {

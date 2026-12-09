@@ -57,9 +57,8 @@ function onReset(): void {
   lastFilterString.value = "";
 }
 
-/* ---- 简单模式 filter items 的异步数据源 ---- */
-async function loadStatusOptions(): Promise<EnumOption[]> {
-  await new Promise((resolve) => setTimeout(resolve, 200));
+/* ---- 简单模式 filter items 的数据源 ---- */
+function loadStatusOptions(): EnumOption[] {
   return [
     { label: "Active", value: 1 },
     { label: "Inactive", value: 2 },
@@ -68,8 +67,7 @@ async function loadStatusOptions(): Promise<EnumOption[]> {
   ];
 }
 
-async function loadTagOptions(): Promise<EnumOption[]> {
-  await new Promise((resolve) => setTimeout(resolve, 200));
+function loadTagOptions(): EnumOption[] {
   return [
     { label: "开发", value: "dev" },
     { label: "设计", value: "design" },
@@ -100,7 +98,7 @@ const advancedColumns: Column[] = [
     displayName: "状态",
     dataTypeName: "string",
     showForDisplay: true,
-    enumOptionsSource: loadStatusOptions,
+    enumOptionsSource: loadStatusOptions(),
   },
 ];
 
@@ -164,14 +162,14 @@ const exportorFunc = createExcelJsExportApiFunc();
         label="状态（equals）"
         property-path="status"
         :op="Operator.Equals"
-        :options-source="loadStatusOptions"
+        :options-source="loadStatusOptions()"
         placeholder="选择状态"
       />
       <ys-enum-filter-item
         label="标签（in，多选）"
         property-path="tags"
         :op="Operator.In"
-        :options-source="loadTagOptions"
+        :options-source="loadTagOptions()"
         placeholder="选择标签（可多选）"
         multiple
       />

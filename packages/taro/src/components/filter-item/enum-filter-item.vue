@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, type PropType } from "vue";
+import { computed, type PropType } from "vue";
 import type {
   EnumOption,
   EnumOptionsSource,
@@ -20,7 +20,7 @@ defineOptions({ name: "YsEnumFilterItem" });
  * - 单选（multiple=false，默认）：`<picker mode="selector">`，使用声明方指定的 op（常为 Equals）
  * - 多选（multiple=true）：小程序没有原生多选选择器，改用标签式选项（点击切换），
  *   op 由 composable 自动派生：0 项 → null，1 项 → Equals，2+ 项 → In
- * - optionsSource：函数类型，返回 Promise<EnumOption[]>；onMounted 加载一次，
+ * - optionsSource：函数类型，返回 EnumOption[]（纯同步，字典由使用方预先加载）；
  *   用 opt.value 作选中值、opt.label 作显示文本
  * - clearable 为 true 时单选模式显示清除按钮（多选逐项取消即可）
  * - 消费方需在页面模板占位 `<picker v-if="false" />`，否则 Taro 不会登记该原生组件
@@ -40,7 +40,7 @@ const props = defineProps({
   /** 占位文本 */
   placeholder: { type: String, default: "请选择" },
   /** 选项数据源，返回 { label, value } 数组 */
-  optionsSource: { type: Function as PropType<EnumOptionsSource>, required: true },
+  optionsSource: { type: Array as PropType<EnumOptionsSource>, required: true },
   /** 是否多选；多选时用标签式选项渲染 */
   multiple: { type: Boolean, default: false },
   /** 单选模式是否显示清除按钮 */
@@ -49,18 +49,8 @@ const props = defineProps({
 
 const { value, filter: filterInfo, reset } = useEnumFilterItem(props);
 
-/* 选项数据：onMounted 调用一次 optionsSource()，loading 控制占位文案 */
-const options = ref<EnumOption[]>([]);
-const loading = ref(false);
-
-onMounted(async () => {
-  loading.value = true;
-  try {
-    options.value = await props.optionsSource();
-  } finally {
-    loading.value = false;
-  }
-});
+/* 选项数据：直接使用传入的数组（字典由使用方预先加载） */
+const options = computed<EnumOption[]>(() => props.optionsSource);
 
 /* ---------------- 单选 ---------------- */
 
@@ -124,18 +114,15 @@ defineExpose(api);
   <YsFilterItemLayout :label="label" :api="api">
     <!-- 多选：标签式选项 -->
     <view v-if="multiple" class="yk-filter-item__chips">
-      <text v-if="loading" class="yk-filter-item__chips-empty">加载中…</text>
-      <template v-else>
-        <view
-          v-for="opt in options"
-          :key="String(opt.value)"
-          class="yk-filter-item__chip"
-          :class="{ 'yk-filter-item__chip--active': isActive(opt) }"
-          @tap="toggle(opt)"
-        >
-          <text>{{ opt.label }}</text>
-        </view>
-      </template>
+      <view
+        v-for="opt in options"
+        :key="String(opt.value)"
+        class="yk-filter-item__chip"
+        :class="{ 'yk-filter-item__chip--active': isActive(opt) }"
+        @tap="toggle(opt)"
+      >
+        <text>{{ opt.label }}</text>
+      </view>
     </view>
 
     <!-- 单选：原生选择器 -->
@@ -152,7 +139,7 @@ defineExpose(api);
           <text
             class="yk-filter-item__picker-text"
             :class="{ 'yk-filter-item__picker-text--placeholder': !selectedLabel }"
-          >{{ loading ? "加载中…" : selectedLabel || placeholder }}</text>
+          >{{ selectedLabel || placeholder }}</text>
         </view>
       </picker>
 

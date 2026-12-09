@@ -1,6 +1,6 @@
 import { computed, ref } from "vue";
-import { filter, con } from "@ys-knife-crud/core";
-import type { FilterInfo, Operator } from "@ys-knife-crud/core";
+import { filter, con, Operator } from "@ys-knife-crud/core";
+import type { FilterInfo } from "@ys-knife-crud/core";
 
 /**
  * 文本（string）单字段查询条件逻辑：UI 库无关。
@@ -25,8 +25,8 @@ import type { FilterInfo, Operator } from "@ys-knife-crud/core";
  * （daterange 不需要 op、date 需要 valueFormat、number 可能需要 min/max 等）。
  */
 export interface TextFilterItemProps {
-  /** 运算符；常传 Operator.Contains，也可传 Equals/StartsWith/EndsWith 等 */
-  readonly op: Operator;
+  /** 运算符；缺省 Operator.Equals，也可传 Contains/StartsWith/EndsWith 等 */
+  readonly op?: Operator;
   /** 实体属性路径（FilterInfo.left），如 "name" / "user.name" */
   readonly propertyPath: string;
   /** 初始值；缺省为空字符串 */
@@ -44,7 +44,7 @@ export function useTextFilterItem(props: TextFilterItemProps) {
 
   const filterInfo = computed<FilterInfo | null>(() => {
     if (isEmpty(value.value)) return null;
-    return filter(props.propertyPath, props.op, con(value.value));
+    return filter(props.propertyPath, props.op ?? Operator.Equals, con(value.value));
   });
 
   function reset(): void {

@@ -95,27 +95,19 @@ export const YsAdvancedFilterPanel = forwardRef<
   const advApi = useAdvancedFilter({ columns: props.columns });
   const { rootGroup, fieldTypeOf, reset } = advApi;
 
-  /* ---- enum 选项按需加载：字段被选中且类型为 enum 时加载对应数据源一次 ---- */
+  /* ---- enum 选项按需取用：字段被选中且类型为 enum 时同步取对应数据源并缓存 ---- */
   const [optionsMap, setOptionsMap] = useState<Record<string, EnumOption[]>>({});
-  const [loadingMap, setLoadingMap] = useState<Record<string, boolean>>({});
+  /** 数据源已改为纯同步，不再产生 loading 状态；保留空对象以维持 context 契约 */
+  const [loadingMap] = useState<Record<string, boolean>>({});
   const optionsRef = useRef<Record<string, EnumOption[]>>({});
-  const loadingRef = useRef<Record<string, boolean>>({});
 
+  /** 取选项并缓存（列上直接声明选项数组，已取过则跳过） */
   const ensureOptions = (propertyPath: string): void => {
     const src = props.columns.find((c) => c.propertyPath === propertyPath)?.enumOptionsSource;
     if (!src) return;
-    if (optionsRef.current[propertyPath] || loadingRef.current[propertyPath]) return;
-    loadingRef.current = { ...loadingRef.current, [propertyPath]: true };
-    setLoadingMap(loadingRef.current);
-    src()
-      .then((opts) => {
-        optionsRef.current = { ...optionsRef.current, [propertyPath]: opts };
-        setOptionsMap(optionsRef.current);
-      })
-      .finally(() => {
-        loadingRef.current = { ...loadingRef.current, [propertyPath]: false };
-        setLoadingMap(loadingRef.current);
-      });
+    if (optionsRef.current[propertyPath]) return;
+    optionsRef.current = { ...optionsRef.current, [propertyPath]: src };
+    setOptionsMap(optionsRef.current);
   };
 
   /** 递归遍历条件树，收集所有 enum 字段的 propertyPath */
