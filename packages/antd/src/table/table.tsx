@@ -440,14 +440,15 @@ export const YsTable = forwardRef<TableApi, YsTableProps>(function YsTable(props
   }
 
   /**
-   * 回到第一页并仅重新加载数据：不重载 meta / 行操作 / 列自定义配置。
+   * 跳转到指定页并仅重新加载数据（缺省第一页）：不重载 meta / 行操作 / 列自定义配置。
    * 供 YsTablePage 的查询 / 重置使用——筛选条件变化时只需从第一页重查数据，
    * 避免元数据与用户配置的重复请求以及列重建造成的页面闪烁。
    */
-  function refreshFirstPage(): void {
-    currentPageRef.current = 1;
-    setCurrentPage(1);
-    void loadData({ page: 1 });
+  function goto(page = 1): void {
+    const target = Math.max(1, Math.floor(page));
+    currentPageRef.current = target;
+    setCurrentPage(target);
+    void loadData({ page: target });
   }
 
   /* ---------------- 列宽拖拽（antd 无 resizable，用表头右缘手柄自实现） ---------------- */
@@ -651,7 +652,7 @@ export const YsTable = forwardRef<TableApi, YsTableProps>(function YsTable(props
     },
     reload,
     refresh,
-    refreshFirstPage,
+    goto,
     setViewMode,
     setSelectable,
     setColumnResizable,

@@ -55,13 +55,13 @@ A **three-in-one composition component**: `YsFilterPanel` + `YsCommandBar` + `Ys
 
 ### How the auto-wiring works
 
-`YsTablePage` holds the current `FilterInfo` internally. On `filterPanel @search` it updates that filter and calls `table.reload()` (back to page 1); on `@reset` it clears the filter and reloads. Your `dataFun` therefore receives the **current filter on `req.filterObj`** and never has to close over a reactive ref yourself.
+`YsTablePage` holds the current `FilterInfo` internally. On `filterPanel @search` it updates that filter and calls `table.goto(1)` (back to page 1, data-only reload); on `@reset` it clears the filter and does the same. Your `dataFun` therefore receives the **current filter on `req.filterObj`** and never has to close over a reactive ref yourself.
 
-This means `YsTablePage`'s `dataFun` uses an **augmented signature** (`LoadDataFunc`) compared to core's `PageFunc`: the request carries a structured `filterObj` instead of the serialized `filter` string.
+Both `YsTable` and `YsTablePage` declare their `dataFun` as **`LoadDataFunc`**: the request carries a structured `filterObj` instead of the serialized `filter` string. A plain `PageFunc` still type-checks (the two shapes are structurally compatible), so existing loaders keep working.
 
 ```ts
 import type { LoadDataFunc } from "@ys-knife-crud/core";
-// LoadDataFunc = (req: { limit, offset?, filterObj? }, signal?) => Promise<PagedList<T>>
+// LoadDataFunc = (req: { limit, offset?, filterObj?, orderByObj?, aggObj? }, signal?) => Promise<PagedList<T>>
 
 const dataFun: LoadDataFunc = async (req, signal) => {
   // req.filterObj is the current FilterInfo: serialize it for the backend,
@@ -70,7 +70,7 @@ const dataFun: LoadDataFunc = async (req, signal) => {
 };
 ```
 
-`YsTablePage` adapts this to the plain `PageFunc` that `YsTable` expects by injecting its internal current filter as `req.filterObj`. `LoadDataFunc` is an **enhancement, not a replacement** of `PageFunc` — `YsTable` / `YsInfiniteList` / export / collect all keep using `PageFunc`, and the rest of `req` (`orderBy`, `select`, …) is forwarded untouched, so your signature stays stable when those features land.
+`YsTablePage` injects its internal current filter as `req.filterObj` on every call (paging, export, collect included), so your loader always sees the latest filter. The other serialized fields are exposed as strong types too: `req.orderByObj` (`OrderByInfo`) and `req.aggObj` (`AggInfo`) replace the old `orderBy` / `agg` strings; the rest of `req` (`select`, `distinct`, …) is forwarded untouched. A bare `YsTable` has no filter state of its own — it never fills `filterObj`, which is exactly why `YsTablePage` owns the wiring.
 
 ### Minimal example
 
@@ -116,6 +116,14 @@ const dataFun: LoadDataFunc = (req) => {
 ### Props
 
 All props of the three wrapped components are **flattened** onto `YsTablePage` (no name collisions). They fall into three groups:
+
+#### YsTablePage only
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `filter` | `FilterInfo` | — | Fixed filter, AND-combined with the panel filter before it reaches `dataFun` as `req.filterObj`. |
+| `orderBy` | `OrderByInfo` | — | Fixed sort, delivered as `req.orderByObj` (paging, export and collect included). |
+| `agg` | `AggInfo` | — | Fixed aggregation, delivered as `req.aggObj` (paging, export and collect included). |
 
 #### Table (forwarded to `YsTable`)
 
@@ -237,9 +245,9 @@ You normally don't need this — `actions` receive the `TableApi` automatically,
 ### Notes & gotchas
 
 - **Function props don't need stable references.** `dataFun` / `metaFun` / `rowActionsFunc` / `loadCustomConfigFun` / `loadQuickQueryFun` are always read at call time, so passing an inline arrow is fine — changing the reference never triggers a reload or resets the page. To switch to a genuinely different query, either give the component a new `key` (remount) or call `reload()`. (Breaking change vs. earlier versions, where a new `dataFun` identity silently reloaded from page 1.)
-- **Search reloads from page 1 via `table.reload()`.** `reload()` re-fetches meta / row actions / column config in addition to data. This is harmless for most apps; if you need a lighter "data-only page-1 reload", call `pageRef.value?.table?.refresh()` after programmatically driving the filter instead.
+- **Search jumps to page 1 via `table.goto(1)`.** It only re-fetches data — meta / row actions / column config are left untouched, so no extra metadata / user-setting request is made and the table doesn't rebuild its columns. Use `reload()` when metadata or config must be refreshed too, `refresh()` to re-fetch the current page as-is, and `goto(n)` to jump to page n.
 - **`FilterInfo` has no public evaluator.** `core` exposes `FilterInfo` with `toString()` / `isEmpty()` / `andAlso` / `orElse` only (its fields are protected). For client-side evaluation you'd parse `filter.toString()` (single-condition format: `"propertyPath op value"`, e.g. `"name contains 张"`). In real apps, forward `filter` to your backend query API rather than evaluating it in the browser.
-- **`dataFun`'s filter is read at call time.** `YsTablePage` stores the current filter in a `shallowRef<FilterInfo>`; the adapted `PageFunc` reads it when the table calls it, so page changes / refreshes always use the latest active filter.
+- **`dataFun`'s filter is read at call time.** `YsTablePage` stores the current filter in a `shallowRef<FilterInfo>`; the adapted loader reads it when the table calls it, so page changes / refreshes always use the latest active filter.
 
 ### Other components
 

@@ -3,7 +3,7 @@ import { computed, toRef } from "vue";
 import { useCollectData } from "@ys-knife-crud/vue";
 import type {
   Column,
-  PageFunc,
+  LoadDataFunc,
 } from "@ys-knife-crud/core";
 
 /**
@@ -17,7 +17,7 @@ import type {
  */
 const props = defineProps<{
   /** 分页数据源（收集所有时逐页拉取） */
-  dataFun: PageFunc<unknown>;
+  dataFun: LoadDataFunc;
   /** 当前页行数据 */
   currentRows: Record<string, unknown>[];
   /** checkbox 列当前选中的行（跨页累计） */

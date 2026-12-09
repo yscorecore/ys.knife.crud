@@ -6,12 +6,12 @@ import type {
   Column,
   ExportOption,
   ExportScope,
-  PageFunc,
+  LoadDataFunc,
 } from "@ys-knife-crud/core";
 
 /** useCollectData 需要从组件 props 中访问的成员 */
 interface CollectProps {
-  readonly dataFun: PageFunc<unknown>;
+  readonly dataFun: LoadDataFunc;
 }
 
 /** 收集参数的默认值 */

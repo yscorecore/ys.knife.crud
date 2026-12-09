@@ -45,7 +45,7 @@ export type * from "./mainPanel";
 export type * from "./filter";
 // page.ts 混合：constData/emptyData/filteredData/listData/pageData 是值（用 export），ListFunc/LoadDataFunc/LoadDataReq 是纯类型。
 // 分页契约 PageFunc/PageReq 已在上方直接从 ys.knife.query.js re-export，这里不再重复导出以免冲突。
-export { constData, emptyData, filteredData, listData, pageData } from "./page";
+export { combineFilter, constData, emptyData, filteredData, listData, pageData } from "./page";
 export type { ListFunc, LoadDataFunc, LoadDataReq } from "./page";
 // action.ts 混合导出（constActions/emptyActions 是值，Action/RowActionsFunc 是类型）→ 用 export *
 export * from "./action";

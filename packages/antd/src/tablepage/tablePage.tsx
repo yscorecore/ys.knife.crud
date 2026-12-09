@@ -9,6 +9,7 @@ import {
   type ReactNode,
 } from "react";
 import type {
+  AggInfo,
   Column,
   CollectOpenOptions,
   CollectorFunc,
@@ -17,13 +18,13 @@ import type {
   LoadDataFunc,
   Meta,
   MetaFunc,
-  PageFunc,
+  OrderByInfo,
   TableAction,
   TableApi,
   TableProps as CoreTableProps,
   ViewMode,
 } from "@ys-knife-crud/core";
-import { emptyFilter } from "@ys-knife-crud/core";
+import { combineFilter, emptyFilter } from "@ys-knife-crud/core";
 import type { SavedQuery } from "../advancedFilter/advancedFilterContext";
 import { YsFilterPanel } from "../filter/filterPanel";
 import { YsCommandBar } from "../commandBar/commandBar";
@@ -51,6 +52,12 @@ export type TablePageSimpleSlot = ReactNode | (() => ReactNode);
 export interface YsTablePageProps {
   metaFun: MetaFunc;
   dataFun: LoadDataFunc;
+  /** 固定筛选条件（可为空）：与界面筛选按 AND 组合后交给 dataFun */
+  filter?: FilterInfo;
+  /** 固定排序条件（可为空）：透传给 YsTable，最终作为 orderByObj 交给 dataFun */
+  orderBy?: OrderByInfo;
+  /** 固定聚合条件（可为空）：透传给 YsTable，最终作为 aggObj 交给 dataFun */
+  agg?: AggInfo;
   rowActionsFunc?: NonNullable<CoreTableProps["rowActionsFunc"]>;
   pageSize?: number;
   pageSizes?: number[];
@@ -224,10 +231,24 @@ export const YsTablePage = forwardRef<YsTablePageApi, YsTablePageProps>(
       setSelectionVersion((v) => v + 1);
     }, []);
 
-    /** 增强 dataFun：把当前 filter 以 filterObj 注入请求，适配为 PageFunc */
-    const adaptedDataFun = useCallback<PageFunc<unknown>>(
-      (req, signal) => dataFun({ ...req, filterObj: currentFilter.current }, signal),
-      [dataFun],
+    /** 增强 dataFun：把界面筛选与固定 filter 按 AND 组合后注入请求，orderBy / agg 原样透传；
+     *  组合为空时兜底 emptyFilter()，业务 dataFun 始终能拿到 FilterInfo。
+     *  Table 只负责分页取数，这三个条件统一在页面层拼装。 */
+    const fixedFilter = props.filter;
+    const fixedOrderBy = props.orderBy;
+    const fixedAgg = props.agg;
+    const adaptedDataFun = useCallback<LoadDataFunc>(
+      (req, signal) =>
+        dataFun(
+          {
+            ...req,
+            filterObj: combineFilter(currentFilter.current, fixedFilter) ?? emptyFilter(),
+            orderByObj: fixedOrderBy,
+            aggObj: fixedAgg,
+          },
+          signal,
+        ),
+      [dataFun, fixedFilter, fixedOrderBy, fixedAgg],
     );
 
     /** 查询：更新当前条件 → 通知外部 → 回到第 1 页重新加载数据（不重载 meta / 用户配置） */
@@ -235,7 +256,7 @@ export const YsTablePage = forwardRef<YsTablePageApi, YsTablePageProps>(
       (filter: FilterInfo): void => {
         currentFilter.current = filter;
         props.onSearch?.(filter);
-        tableRef.current?.refreshFirstPage();
+        tableRef.current?.goto(1);
       },
       [props.onSearch],
     );
@@ -244,7 +265,7 @@ export const YsTablePage = forwardRef<YsTablePageApi, YsTablePageProps>(
     const handleReset = useCallback((): void => {
       currentFilter.current = emptyFilter() as unknown as FilterInfo;
       props.onReset?.();
-      tableRef.current?.refreshFirstPage();
+      tableRef.current?.goto(1);
     }, [props.onReset]);
 
     useImperativeHandle(
@@ -292,8 +313,8 @@ export const YsTablePage = forwardRef<YsTablePageApi, YsTablePageProps>(
         refresh: () => {
           currentTable()?.refresh();
         },
-        refreshFirstPage: () => {
-          currentTable()?.refreshFirstPage();
+        goto: (page = 1) => {
+          currentTable()?.goto(page);
         },
         setViewMode: (mode: ViewMode) => {
           currentTable()?.setViewMode(mode);

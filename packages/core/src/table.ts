@@ -1,5 +1,5 @@
 import type { Meta, MetaFunc } from "./meta"
-import type { PageFunc } from "./page"
+import type { LoadDataFunc } from "./page"
 import { type PagedList } from "ys.knife.query.js"
 import type { RowActionsFunc } from "./action"
 import type { loadCustomConfigFunc as loadCustomConfigFunc, saveCustomConfigFunc } from "./customConfig"
@@ -89,7 +89,8 @@ export type CollectorFunc = (
 
 export interface DefaultProps {
     readonly metaFun: MetaFunc
-    readonly dataFun: PageFunc<unknown>,
+    /** 数据源：入参为 LoadDataReq，携带结构化的 filterObj / orderByObj / aggObj */
+    readonly dataFun: LoadDataFunc,
     readonly pageSize: number,
     readonly pageSizes: number[],
 }
@@ -145,11 +146,12 @@ export interface TableApi {
      */
     refresh(): void
     /**
-     * 回到第一页并仅重新加载数据：不重新加载元数据 / 行操作 / 列自定义配置。
-     * 适用于「筛选条件变了、需要从第一页重查」的场景（如 YsTablePage 的查询 / 重置），
+     * 跳转到指定页并仅重新加载数据（page 缺省为 1，小于 1 按 1 处理）：
+     * 不重新加载元数据 / 行操作 / 列自定义配置。
+     * 适用于「筛选条件变了、需要从第一页重查」或「直接跳到某一页」的场景，
      * 相比 reload() 不重复请求元数据与用户配置，列也不会重建，页面不会整体闪一下。
      */
-    refreshFirstPage(): void
+    goto(page?: number): void
     /**
      * 切换展示形态。受控（v-model:view-mode）与非受控（仅初始值/不传）模式均可：
      * 内部更新实际视图并照常派发 update:viewMode。

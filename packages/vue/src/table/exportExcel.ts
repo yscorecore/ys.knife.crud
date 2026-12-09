@@ -7,12 +7,12 @@ import {
   type ExportApiFunc,
   type ExportOption,
   type ExportScope,
-  type PageFunc,
+  type LoadDataFunc,
 } from "@ys-knife-crud/core";
 
 /** useExportExcel 需要从组件 props 中访问的成员 */
 interface ExportProps {
-  readonly dataFun: PageFunc<unknown>;
+  readonly dataFun: LoadDataFunc;
   readonly exportSelected: boolean;
   readonly exportorFunc?: ExportApiFunc;
 }

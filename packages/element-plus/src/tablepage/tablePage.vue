@@ -1,17 +1,17 @@
 <script setup lang="ts">
 import { computed, ref, shallowRef, type ComputedRef, type PropType, type Ref } from "vue";
 import type {
+  AggInfo,
   FilterInfo,
   LoadDataFunc,
+  OrderByInfo,
   PagedList,
-  PageFunc,
-  PageReq,
   TableAction,
   TableApi,
   TableProps as CoreTableProps,
   ViewMode,
 } from "@ys-knife-crud/core";
-import { emptyFilter } from "@ys-knife-crud/core";
+import { combineFilter, emptyFilter } from "@ys-knife-crud/core";
 import type { SavedQuery } from "../advancedFilter/advancedFilterContext";
 import YsFilterPanel from "../filter/filterPanel.vue";
 import YsCommandBar from "../commandBar/commandBar.vue";
@@ -23,6 +23,12 @@ defineOptions({ name: "YsTablePage" });
 const props = defineProps({
   metaFun: { type: Function as PropType<CoreTableProps["metaFun"]>, required: true },
   dataFun: { type: Function as PropType<LoadDataFunc>, required: true },
+  /** 固定筛选条件（可为空）：与界面筛选按 AND 组合后交给 dataFun */
+  filter: { type: Object as PropType<FilterInfo>, required: false },
+  /** 固定排序条件（可为空）：作为 orderByObj 交给 dataFun */
+  orderBy: { type: Object as PropType<OrderByInfo>, required: false },
+  /** 固定聚合条件（可为空）：作为 aggObj 交给 dataFun */
+  agg: { type: Object as PropType<AggInfo>, required: false },
   rowActionsFunc: { type: Function as PropType<NonNullable<CoreTableProps["rowActionsFunc"]>>, required: false },
   pageSize: { type: Number, default: 20 },
   pageSizes: { type: Array as PropType<number[]>, default: () => [10, 20, 50, 100] },
@@ -74,9 +80,19 @@ const filterPanelRef = ref<{
   mode: Ref<"simple" | "advanced">;
 } | null>(null);
 
-// LoadDataFunc -> PageFunc：把当前筛选条件以 filterObj 注入请求，交给 YsTable 使用
-const adaptedDataFun = computed<PageFunc<unknown>>(() => async (req: PageReq, signal?: AbortSignal) => {
-  return props.dataFun({ ...req, filterObj: currentFilter.value }, signal);
+// LoadDataFunc -> LoadDataFunc：把界面筛选与固定 filter 按 AND 组合后注入请求，
+// orderBy / agg 原样透传。Table 只负责分页取数，这三个条件统一在页面层拼装。
+const adaptedDataFun = computed<LoadDataFunc>(() => async (req, signal) => {
+  return props.dataFun(
+    {
+      ...req,
+      // 组合结果为空时兜底 emptyFilter()：业务 dataFun 始终能拿到 FilterInfo，与既有契约一致
+      filterObj: combineFilter(currentFilter.value, props.filter) ?? emptyFilter(),
+      orderByObj: props.orderBy,
+      aggObj: props.agg,
+    },
+    signal,
+  );
 });
 
 const tableProps = computed(() => ({
@@ -114,13 +130,13 @@ const filterPanelProps = computed(() => ({
 function onSearch(filter: FilterInfo): void {
   currentFilter.value = filter;
   emit("search", filter);
-  tableRef.value?.refreshFirstPage();
+  tableRef.value?.goto(1);
 }
 
 function onReset(): void {
   currentFilter.value = emptyFilter();
   emit("reset");
-  tableRef.value?.refreshFirstPage();
+  tableRef.value?.goto(1);
 }
 
 defineExpose({

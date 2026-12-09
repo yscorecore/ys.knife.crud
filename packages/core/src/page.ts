@@ -1,4 +1,4 @@
-import type { FilterInfo, PageFunc, PageReq, PagedList } from "ys.knife.query.js";
+import type { AggInfo, FilterInfo, OrderByInfo, PageFunc, PageReq, PagedList } from "ys.knife.query.js";
 
 export type { PageFunc, PageReq } from "ys.knife.query.js";
 
@@ -7,12 +7,17 @@ export type ListFunc<T> = (ctx: { filterObj?: FilterInfo; signal?: AbortSignal }
 
 /**
  * 带结构化查询条件的数据加载入参：在分页契约 PageReq 之上，
- * 把序列化的 filter 字符串换成 FilterInfo 对象（filterObj）。
+ * 把序列化的 filter / orderBy / agg 字符串换成强类型对象
+ * （filterObj / orderByObj / aggObj）。
  * 供自带筛选面板的组件（YsTablePage 等）把面板条件交给消费者。
  */
-export type LoadDataReq = Omit<PageReq, "filter"> & {
+export type LoadDataReq = Omit<PageReq, "filter" | "orderBy" | "agg"> & {
     /** 当前筛选条件；通常是 Empty Filter——无筛选时组件注入 emptyFilter() */
     filterObj?: FilterInfo;
+    /** 排序条件（强类型），对应 PageReq.orderBy 的序列化字符串 */
+    orderByObj?: OrderByInfo;
+    /** 聚合条件（强类型），对应 PageReq.agg 的序列化字符串 */
+    aggObj?: AggInfo;
 };
 
 /**
@@ -84,12 +89,31 @@ export function listData<T>(listFunc: ListFunc<T>): LoadDataFunc<T> {
 }
 
 /**
- * PageFunc -> LoadDataFunc 适配：把结构化条件序列化进 req.filter 交给 pageFunc。
+ * 组合两个筛选条件（AND 关系）：任一侧为空（含 isEmpty）时返回另一侧，
+ * 两侧都为空时返回 undefined。
+ * 用于把 YsTable 的固定 filter 与 YsTablePage 界面上的 filter 合并后交给 dataFun。
+ */
+export function combineFilter(
+    base?: FilterInfo | null,
+    extra?: FilterInfo | null,
+): FilterInfo | undefined {
+    if (!base || base.isEmpty()) return extra ?? undefined;
+    if (!extra || extra.isEmpty()) return base;
+    return base.andAlso(extra);
+}
+
+/**
+ * PageFunc -> LoadDataFunc 适配：把结构化条件序列化进 req.filter / orderBy / agg 交给 pageFunc。
  * 分页结果原样透传——totalCount / hasNext 等由 pageFunc 决定，不能再二次切片。
  */
 export function pageData<T>(pageFunc: PageFunc<T>): LoadDataFunc<T> {
     return (req, signal) => {
-        const { filterObj, ...rest } = req;
-        return pageFunc({ ...rest, filter: filterObj?.toString() || undefined }, signal);
+        const { filterObj, orderByObj, aggObj, ...rest } = req;
+        return pageFunc({
+            ...rest,
+            filter: filterObj?.toString() || undefined,
+            orderBy: orderByObj?.toString() || undefined,
+            agg: aggObj?.toString() || undefined,
+        }, signal);
     };
 }

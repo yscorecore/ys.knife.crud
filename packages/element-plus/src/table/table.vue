@@ -298,12 +298,12 @@ function refresh(): void {
 }
 
 /**
- * 回到第一页并仅重新加载数据：不重载 meta / 行操作 / 列自定义配置。
+ * 跳转到指定页并仅重新加载数据（缺省第一页）：不重载 meta / 行操作 / 列自定义配置。
  * 供 YsTablePage 的查询 / 重置使用——筛选条件变化时只需从第一页重查数据，
  * 避免元数据与用户配置的重复请求以及列重建造成的页面闪烁。
  */
-function refreshFirstPage(): void {
-  currentPage.value = 1;
+function goto(page = 1): void {
+  currentPage.value = Math.max(1, Math.floor(page));
   loadData();
 }
 
@@ -556,7 +556,7 @@ const exposed = {
   rows,
   reload,
   refresh,
-  refreshFirstPage,
+  goto,
   setViewMode,
   setSelectable,
   setColumnResizable,
@@ -590,7 +590,7 @@ const tableApi: TableApi = {
   get rows() { return rows.value },
   reload,
   refresh,
-  refreshFirstPage,
+  goto,
   setViewMode,
   setSelectable,
   setColumnResizable,
