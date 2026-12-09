@@ -24,6 +24,30 @@ export interface EnumOption {
 }
 
 /**
+ * 由选项数组建 value→label 查找表（键统一字符串化，查找 O(1)）。
+ * 适合表格 formatter、列表渲染等需要高频翻译的场景；建一次复用即可。
+ */
+export function createEnumLabelMap(options: EnumOptionsSource): Map<string, string> {
+  const map = new Map<string, string>();
+  for (const opt of options) map.set(String(opt.value), opt.label);
+  return map;
+}
+
+/**
+ * 单次翻译：返回 value 在选项中对应的 label。
+ * 找不到时回退为原值的字符串形式；value 为 null/undefined 时返回空串。
+ * 高频场景请改用 createEnumLabelMap 建表后复用。
+ */
+export function enumLabel(options: EnumOptionsSource, value: unknown): string {
+  if (value == null) return "";
+  const key = String(value);
+  for (const opt of options) {
+    if (String(opt.value) === key) return opt.label;
+  }
+  return key;
+}
+
+/**
  * 恒等返回,便于统一写法(既可写裸数组,也可保留 fromOptions(...) 的形式)。
  */
 export function fromOptions(options: EnumOption[]): EnumOptionsSource {

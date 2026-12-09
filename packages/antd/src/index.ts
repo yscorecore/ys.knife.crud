@@ -91,4 +91,6 @@ export {
   fromObjectItems,
   fromArray,
   fromBool,
+  createEnumLabelMap,
+  enumLabel,
 } from "@ys-knife-crud/core";
