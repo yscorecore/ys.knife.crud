@@ -1,5 +1,5 @@
 /// <reference types="vite/client" />
-import { forwardRef, useImperativeHandle, useMemo, useRef } from "react";
+import { forwardRef, useCallback, useImperativeHandle, useMemo, useRef } from "react";
 import type { ReactNode } from "react";
 import { FilterInfo, emptyFilter } from "@ys-knife-crud/core";
 import { FilterPanelContext, useFilterPanel } from "@ys-knife-crud/react";
@@ -54,26 +54,30 @@ export const YsRootFilterPanel = forwardRef<RootFilterPanelHandle, RootFilterPan
       [panel.register, panel.notify],
     );
 
-    /** 最终查询条件：extraFilter + 子项聚合，按 AND 合并；全空时返回 emptyFilter() */
-    const filter = useMemo<FilterInfo>(() => {
+    /** 最终查询条件：extraFilter + 子项聚合，按 AND 合并；全空时返回 emptyFilter()。
+     *  取值时现算——子项注册发生在各自 effect 中，若用渲染期快照，
+     *  父级（YsTablePage）在挂载 effect 里读到的会是注册前的空条件。 */
+    const currentFilter = useCallback((): FilterInfo => {
       const parts: FilterInfo[] = [];
       if (props.extraFilter) parts.push(props.extraFilter);
-      const inner = panel.filter;
+      const inner = panelRef.current.getFilter();
       if (inner && !inner.isEmpty()) parts.push(inner);
       if (parts.length === 0) return emptyFilter() as unknown as FilterInfo;
       if (parts.length === 1) return parts[0] as FilterInfo;
       return FilterInfo.createAnd(
         ...(parts as unknown as FilterInfo[]),
       ) as unknown as FilterInfo;
-    }, [props.extraFilter, panel.filter]);
+    }, [props.extraFilter]);
 
     useImperativeHandle(
       ref,
       () => ({
-        filter,
-        reset: () => panel.reset(),
+        get filter() {
+          return currentFilter();
+        },
+        reset: () => panelRef.current.reset(),
       }),
-      [filter, panel],
+      [currentFilter],
     );
 
     return (

@@ -215,6 +215,18 @@ export const YsTablePage = forwardRef<YsTablePageApi, YsTablePageProps>(
       [],
     );
 
+    /**
+     * 首屏把查询面板的默认条件（子项的 defaultValue）并入首个数据请求：
+     * 子项在各自 effect 中注册到面板，本组件的 effect 在它们之后执行，
+     * 此时面板聚合结果已包含默认值，直接作为「当前条件」使用，用户无需先点一次「查询」。
+     * Table 的首个数据请求在列配置加载完成后才发出，一定晚于这里。
+     * 用户首次点「查询」时按面板当时的条件整体替换，不会与默认值叠加成重复条件。
+     */
+    useEffect(() => {
+      const initial = filterPanelRef.current?.filter;
+      if (initial && !initial.isEmpty()) currentFilter.current = initial;
+    }, []);
+
     /** table 实例就绪 / 重建后抛给外部：ref 赋值不会触发父级重渲染，
      *  消费方需通过回调把 TableApi 放进自己的 state 才能安全渲染依赖它的内容 */
     const onTableApiChangeRef = useRef(props.onTableApiChange);

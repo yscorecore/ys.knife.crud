@@ -28,6 +28,8 @@ export interface CustomConfigPropsLike {
 export interface UseCustomConfigResult {
   customConfigs: CustomConfig;
   customConfigLoading: boolean;
+  /** 首次加载是否已完成（成功或失败都会置 true）：表格据此决定首屏数据请求时机 */
+  customConfigLoaded: boolean;
   defaultPageSize: number | undefined;
   configDialogVisible: boolean;
   draftColumns: DraftColumn[];
@@ -53,6 +55,7 @@ export function useCustomConfig(
 ): UseCustomConfigResult {
   const [customConfigs, setCustomConfigs] = useState<CustomConfig>({ columns: {} });
   const [customConfigLoading, setCustomConfigLoading] = useState(false);
+  const [customConfigLoaded, setCustomConfigLoaded] = useState(false);
   const [defaultPageSize, setDefaultPageSize] = useState<number | undefined>(undefined);
   const [configDialogVisible, setConfigDialogVisible] = useState(false);
   const [draftColumns, setDraftColumns] = useState<DraftColumn[]>([]);
@@ -82,6 +85,8 @@ export function useCustomConfig(
       if (loaded.pageSize !== undefined) setDefaultPageSize(loaded.pageSize);
     } finally {
       setCustomConfigLoading(false);
+      // 失败也置为已加载：表格不能用「配置没拿到」卡住首屏数据请求
+      setCustomConfigLoaded(true);
     }
   }, []);
 
@@ -213,6 +218,7 @@ export function useCustomConfig(
   return {
     customConfigs,
     customConfigLoading,
+    customConfigLoaded,
     defaultPageSize,
     configDialogVisible,
     draftColumns,

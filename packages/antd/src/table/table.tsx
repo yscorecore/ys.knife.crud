@@ -178,6 +178,7 @@ export const YsTable = forwardRef<TableApi, YsTableProps>(function YsTable(props
   const {
     customConfigs,
     customConfigLoading,
+    customConfigLoaded,
     defaultPageSize,
     configDialogVisible,
     columns,
@@ -341,8 +342,13 @@ export const YsTable = forwardRef<TableApi, YsTableProps>(function YsTable(props
   /** 请求序号：并发加载时只应用最后一次结果，避免旧响应覆盖新数据 */
   const loadSeqRef = useRef(0);
 
+  /** 首个数据请求是否已发出：任何来源（首屏 / reload / refresh / goto）先发即标记，
+   *  首屏加载据此避免重复请求 */
+  const initialLoadRef = useRef(false);
+
   const loadData = useCallback(
     async (options?: { limit?: number; page?: number; signal?: AbortSignal }): Promise<void> => {
+      initialLoadRef.current = true;
       const seq = ++loadSeqRef.current;
       const limit = options?.limit ?? defaultPageSizeRef.current ?? pageSizeRef.current;
       const page = options?.page ?? currentPageRef.current;
@@ -384,13 +390,17 @@ export const YsTable = forwardRef<TableApi, YsTableProps>(function YsTable(props
     [loadData, setCurrentPage, updateDefaultPageSize],
   );
 
-  /** 首次挂载：按当前 innerPageSize 拉第一页；配置若有保存的分页大小，随后再对齐一次 */
-  const initialLoadRef = useRef(false);
+  /**
+   * 首屏数据加载：等列自定义配置加载完成后再拉第一页。
+   * 配置里可能带着用户保存的 pageSize，若挂载时就按 props.pageSize 先查一次、
+   * 配置回填后再查一次，首个请求必然浪费（limit=20 → limit=10）。
+   * 延后到挂载 effect 之后还让 YsTablePage 有机会先把查询面板默认条件并入首请求。
+   * 配置缺失 / 加载失败也会置 customConfigLoaded，不会卡住首屏。
+   */
   useEffect(() => {
-    if (initialLoadRef.current) return;
-    initialLoadRef.current = true;
+    if (initialLoadRef.current || !customConfigLoaded) return;
     void loadData({ page: 1 });
-  }, [loadData]);
+  }, [customConfigLoaded, loadData]);
 
   /** reload() 触发的重载令牌：等默认分页大小等状态提交后再拉数据 */
   const [reloadToken, setReloadToken] = useState(0);
@@ -400,18 +410,6 @@ export const YsTable = forwardRef<TableApi, YsTableProps>(function YsTable(props
     handledReloadTokenRef.current = reloadToken;
     void loadData({ page: 1 });
   }, [reloadToken, loadData]);
-
-  /** 自定义配置首次带回保存的默认分页大小：若与 props.pageSize 不同，按新大小重拉第一页 */
-  const prevDefaultPageSizeRef = useRef<number | undefined>(undefined);
-  useEffect(() => {
-    const prev = prevDefaultPageSizeRef.current;
-    prevDefaultPageSizeRef.current = defaultPageSize;
-    if (prev !== undefined || defaultPageSize === undefined) return;
-    if (defaultPageSize === pageSizeRef.current) return;
-    currentPageRef.current = 1;
-    setCurrentPage(1);
-    void loadData({ page: 1 });
-  }, [defaultPageSize, loadData, setCurrentPage]);
 
   /** 外部 pageSize 变化：走与用户下拉切换同一路径（持久化为默认值、回第一页、重新加载） */
   const prevPageSizeRef = useRef(pageSize);

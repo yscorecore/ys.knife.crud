@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, shallowRef, type ComputedRef, type PropType, type Ref } from "vue";
+import { computed, onMounted, ref, shallowRef, type PropType, type Ref } from "vue";
 import type {
   AggInfo,
   FilterInfo,
@@ -75,10 +75,24 @@ const emit = defineEmits<{
 const currentFilter = shallowRef<FilterInfo>(emptyFilter());
 const tableRef = ref<TableApi | null>(null);
 const filterPanelRef = ref<{
-  filter: ComputedRef<FilterInfo>;
+  /** 面板聚合后的当前条件（defineExpose 经 proxyRefs 已解包为 FilterInfo） */
+  filter: FilterInfo;
   reset: () => void;
   mode: Ref<"simple" | "advanced">;
 } | null>(null);
+
+/**
+ * 首屏把查询面板的默认条件（子项的 defaultValue）并入首个数据请求：
+ * 子项在各自 onMounted 中注册到面板（子先于父），本组件的 onMounted 后执行，
+ * 此时面板聚合结果已包含默认值；Table 的 reload 先 await 元数据/配置，
+ * 其 loadData 晚于这里执行，因此第一个请求就带上默认条件。
+ * 用户首次点「查询」时按面板当时的条件整体替换，不会与默认值叠加成重复条件。
+ */
+onMounted(() => {
+  const initial = filterPanelRef.value?.filter;
+  // 跨包 dts 解析会剥离 FilterInfo 的 protected 字段，运行时同一类型，显式断言绕过结构比较
+  if (initial && !initial.isEmpty()) currentFilter.value = initial as unknown as FilterInfo;
+});
 
 // LoadDataFunc -> LoadDataFunc：把界面筛选与固定 filter 按 AND 组合后注入请求，
 // orderBy / agg 原样透传。Table 只负责分页取数，这三个条件统一在页面层拼装。

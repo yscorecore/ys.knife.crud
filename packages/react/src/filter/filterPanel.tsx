@@ -39,39 +39,52 @@ function aggregate(apis: FilterItemApi[]): FilterInfo {
   return FilterInfo.createAnd(...(nonNull as unknown as FilterInfo[])) as unknown as FilterInfo;
 }
 
+/** useFilterPanel 的返回：在面板 API 之外补一个同步读取聚合结果的方法 */
+export interface UseFilterPanelResult extends FilterPanelApi {
+  /**
+   * 同步现算当前聚合条件（读注册表最新内容，不等 React 提交）。
+   *
+   * 子项在各自的 effect 中注册，注册引起的重渲染发生在挂载 effect 全部执行完之后；
+   * 父级（如 YsTablePage）若在挂载 effect 里读 `filter`（状态快照）会拿到注册前的空条件。
+   * 需要「首帧即拿到面板默认值」时用它。
+   */
+  getFilter(): FilterInfo;
+}
+
 /** 面板侧：创建聚合容器（无 UI） */
-export function useFilterPanel(): FilterPanelApi {
+export function useFilterPanel(): UseFilterPanelResult {
   const [items, setItems] = useState<Map<string, FilterItemApi>>(() => new Map());
+  /** 注册表镜像：与 items 同步维护，但不受「状态提交时机」影响，供 getFilter 同步读取 */
+  const itemsRef = useRef(items);
   const counter = useRef(0);
 
   const register = useCallback((api: FilterItemApi): (() => void) => {
     const key = String(++counter.current);
-    setItems((prev) => {
-      const next = new Map(prev);
-      next.set(key, api);
-      return next;
-    });
+    itemsRef.current.set(key, api);
+    setItems(new Map(itemsRef.current));
     return () => {
-      setItems((prev) => {
-        if (!prev.has(key)) return prev;
-        const next = new Map(prev);
-        next.delete(key);
-        return next;
-      });
+      if (!itemsRef.current.has(key)) return;
+      itemsRef.current.delete(key);
+      setItems(new Map(itemsRef.current));
     };
   }, []);
 
   const notify = useCallback((): void => {
-    setItems((prev) => new Map(prev));
+    setItems(new Map(itemsRef.current));
   }, []);
 
   const filter = useMemo(() => aggregate([...items.values()]), [items]);
 
-  const reset = useCallback((): void => {
-    for (const api of items.values()) api.reset();
-  }, [items]);
+  const getFilter = useCallback(
+    (): FilterInfo => aggregate([...itemsRef.current.values()]),
+    [],
+  );
 
-  return { filter, register, notify, reset };
+  const reset = useCallback((): void => {
+    for (const api of itemsRef.current.values()) api.reset();
+  }, []);
+
+  return { filter, getFilter, register, notify, reset };
 }
 
 /**
