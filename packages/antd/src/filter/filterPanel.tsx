@@ -190,8 +190,9 @@ export interface FilterPanelProps {
   children?: ReactNode;
   /** 查询回调（替代 search 事件） */
   onSearch?: (filter: FilterInfo) => void;
-  /** 重置回调（替代 reset 事件） */
-  onReset?: () => void;
+  /** 重置回调（替代 reset 事件）：携带重置后（子项已恢复默认值）的聚合条件，
+   *  例如日期项配了默认区间时，重置后仍应带上该区间查询 */
+  onReset?: (filter: FilterInfo) => void;
   /** 快速查询更新回调（替代 update:quick-queries 事件） */
   onUpdateQuickQueries?: (queries: SavedQuery[]) => void;
 }
@@ -245,10 +246,19 @@ export const YsFilterPanel = forwardRef<FilterPanelHandle, FilterPanelProps>(
 
     const doSearch = (): void => props.onSearch?.(currentFilter());
 
+    /** 重置后是否待回调 onReset：子项 reset 是异步 state，需等提交后再取聚合结果 */
+    const pendingResetRef = useRef(false);
+    const [resetToken, setResetToken] = useState(0);
+
+    const emitReset = (): void => {
+      pendingResetRef.current = true;
+      setResetToken((n) => n + 1);
+    };
+
     const doReset = (): void => {
       if (mode === "advanced") advancedRef.current?.reset();
       else rootRef.current?.reset();
-      props.onReset?.();
+      emitReset();
     };
 
     useImperativeHandle(
@@ -268,6 +278,15 @@ export const YsFilterPanel = forwardRef<FilterPanelHandle, FilterPanelProps>(
     /* ---------------- 快速查询：加载 / 保存 / 删除 ---------------- */
     /** 最新 props 快照：异步与挂载期回调读取，避免闭包停留在首次渲染的函数 */
     const latestProps = useLatest(props);
+
+    // 重置回调延后到子项状态提交之后：此时读到的聚合条件已是「恢复默认值后」的条件
+    useEffect(() => {
+      if (!pendingResetRef.current) return;
+      pendingResetRef.current = false;
+      latestProps.current.onReset?.(currentFilter());
+      // currentFilter 读取的是已提交的子项状态，无需列入依赖
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [resetToken]);
 
     const commitQuickQueries = (queries: SavedQuery[]): void => {
       setInternalQuickQueries(queries);
@@ -495,7 +514,7 @@ export const YsFilterPanel = forwardRef<FilterPanelHandle, FilterPanelProps>(
               columns={advancedColumns}
               savedQueries={quickQueriesState}
               onSearch={(f) => props.onSearch?.(f)}
-              onReset={() => props.onReset?.()}
+              onReset={emitReset}
               onUpdateSavedQueries={onSavedQueriesUpdate}
             />
 

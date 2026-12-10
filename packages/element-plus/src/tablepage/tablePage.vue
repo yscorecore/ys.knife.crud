@@ -62,7 +62,8 @@ type PagedResult = Awaited<ReturnType<CoreTableProps["dataFun"]>>;
 
 const emit = defineEmits<{
   (e: "search", filter: FilterInfo): void;
-  (e: "reset"): void;
+  /** 重置（携带面板重置后的条件：子项可能带默认值，如默认日期区间） */
+  (e: "reset", filter: FilterInfo): void;
   (e: "update:quickQueries", queries: SavedQuery[]): void;
   (e: "data-loaded", paged: PagedResult): void;
   (e: "update:viewMode", mode: ViewMode): void;
@@ -150,9 +151,10 @@ function onSearch(filter: FilterInfo): void {
   tableRef.value?.goto(1);
 }
 
-function onReset(): void {
-  currentFilter.value = emptyFilter();
-  emit("reset");
+function onReset(filter?: FilterInfo): void {
+  // 采用面板重置后的条件（子项恢复默认值后可能仍有条件），而不是一刀切成空
+  currentFilter.value = (filter ?? emptyFilter()) as FilterInfo;
+  emit("reset", currentFilter.value);
   tableRef.value?.goto(1);
 }
 

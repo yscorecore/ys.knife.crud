@@ -92,7 +92,9 @@ const emit = defineEmits<{
   /** 查询按钮点击（或面板内回车）：携带聚合后的 FilterInfo */
   (e: "search", filter: FilterInfo): void;
   /** 重置按钮点击 */
-  (e: "reset"): void;
+  /** 重置按钮点击：携带重置后（子项已恢复默认值）的聚合条件，
+   *  例如日期项配了默认区间时，重置后仍应带上该区间查询 */
+  (e: "reset", filter: FilterInfo): void;
   /** quick-queries v-model 更新事件 */
   (e: "update:quickQueries", queries: SavedQuery[]): void;
 }>();
@@ -145,7 +147,8 @@ function onReset(): void {
   } else {
     rootRef.value?.reset();
   }
-  emit("reset");
+  // 子项 reset 后（Vue ref 同步更新）重算聚合条件：带默认值的项恢复默认后仍需参与查询
+  emit("reset", currentFilter.value);
 }
 
 /* 高级面板 search/reset 透传 */
@@ -153,7 +156,7 @@ function onAdvancedSearch(f: FilterInfo): void {
   emit("search", f);
 }
 function onAdvancedReset(): void {
-  emit("reset");
+  emit("reset", currentFilter.value);
 }
 
 /* 高级面板 saved-queries 更新（新增或删除）→ 全量调 saveQuickQueryFun 持久化 → 写入 v-model */

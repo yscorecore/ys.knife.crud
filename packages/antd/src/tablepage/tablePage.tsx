@@ -89,7 +89,8 @@ export interface YsTablePageProps {
   /** 查询回调（替代 search 事件） */
   onSearch?: (filter: FilterInfo) => void;
   /** 重置回调（替代 reset 事件） */
-  onReset?: () => void;
+  /** 重置回调：携带重置后（子项恢复默认值）的聚合条件 */
+  onReset?: (filter: FilterInfo) => void;
   /** 快速查询列表更新回调（替代 update:quickQueries 事件） */
   onUpdateQuickQueries?: (queries: SavedQuery[]) => void;
   /** 表格每次成功加载数据后回调（替代 data-loaded 事件） */
@@ -276,12 +277,15 @@ export const YsTablePage = forwardRef<YsTablePageApi, YsTablePageProps>(
       [props.onSearch],
     );
 
-    /** 重置：条件回到空 → 通知外部 → 回到第 1 页重新加载数据（不重载 meta / 用户配置） */
-    const handleReset = useCallback((): void => {
-      currentFilter.current = emptyFilter() as unknown as FilterInfo;
-      props.onReset?.();
-      tableRef.current?.goto(1);
-    }, [props.onReset]);
+    /** 重置：采用面板重置后的条件（子项可带默认值，例如默认日期区间）→ 通知外部 → 回到第 1 页重新加载数据 */
+    const handleReset = useCallback(
+      (filter: FilterInfo): void => {
+        currentFilter.current = filter;
+        props.onReset?.(filter);
+        tableRef.current?.goto(1);
+      },
+      [props.onReset],
+    );
 
     useImperativeHandle(
       ref,

@@ -106,7 +106,10 @@ export function FilterPanelPage({ onBack }: PageProps) {
         onSearch={(filter) =>
           setSubmitted(filter.isEmpty() ? "(empty)" : filter.toString())
         }
-        onReset={() => setSubmitted("")}
+        onReset={(filter) =>
+          // 重置回调携带「恢复默认值后」的条件：带默认值的项（如默认日期区间）仍需参与查询
+          setSubmitted(filter.isEmpty() ? "(empty)" : filter.toString())
+        }
       >
         <YsTextFilterItem
           label="姓名（contains）"

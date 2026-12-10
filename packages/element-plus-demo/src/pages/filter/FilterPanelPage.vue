@@ -33,8 +33,9 @@ function onSearch(): void {
   lastFilterString.value = panelRef.value?.filter?.toString() ?? "";
 }
 
-function onReset(): void {
-  lastFilterString.value = "";
+function onReset(filter?: { toString(): string; isEmpty(): boolean }): void {
+  // 重置事件携带「恢复默认值后」的条件：带默认值的项（如默认日期区间）仍需参与查询
+  lastFilterString.value = filter && !filter.isEmpty() ? filter.toString() : "";
 }
 
 /**

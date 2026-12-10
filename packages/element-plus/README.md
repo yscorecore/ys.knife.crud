@@ -55,7 +55,7 @@ A **three-in-one composition component**: `YsFilterPanel` + `YsCommandBar` + `Ys
 
 ### How the auto-wiring works
 
-`YsTablePage` holds the current `FilterInfo` internally. On `filterPanel @search` it updates that filter and calls `table.goto(1)` (back to page 1, data-only reload); on `@reset` it clears the filter and does the same. Your `dataFun` therefore receives the **current filter on `req.filterObj`** and never has to close over a reactive ref yourself.
+`YsTablePage` holds the current `FilterInfo` internally. On `filterPanel @search` it updates that filter and calls `table.goto(1)` (back to page 1, data-only reload); on `@reset` it applies the **filter the panel restored** (items go back to their `defaultValue`, so a date range with a default still filters) and does the same. Your `dataFun` therefore receives the **current filter on `req.filterObj`** and never has to close over a reactive ref yourself.
 
 Both `YsTable` and `YsTablePage` declare their `dataFun` as **`LoadDataFunc`**: the request carries a structured `filterObj` instead of the serialized `filter` string. A plain `PageFunc` still type-checks (the two shapes are structurally compatible), so existing loaders keep working.
 
@@ -173,7 +173,7 @@ All events from the wrapped components are re-emitted, so `v-model` works throug
 | Event | Payload | Description |
 | --- | --- | --- |
 | `search` | `FilterInfo` | Filter panel search submitted. `YsTablePage` has **already** reloaded the table; this is for external awareness only. |
-| `reset` | — | Filter panel reset. `YsTablePage` has **already** cleared + reloaded. |
+| `reset` | `FilterInfo` | Filter panel reset. The payload is the filter **after** items were restored to their `defaultValue` (empty when no item has a default). `YsTablePage` has **already** applied + reloaded. |
 | `update:quickQueries` | `SavedQuery[]` | `v-model:quick-queries` update. |
 | `data-loaded` | `PagedList` | Table finished loading a page. |
 | `update:viewMode` | `ViewMode` | `v-model:view-mode` update. |
