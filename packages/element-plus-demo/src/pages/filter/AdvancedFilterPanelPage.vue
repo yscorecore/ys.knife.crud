@@ -55,6 +55,7 @@ const columns: Column[] = [
     displayName: "创建时间",
     dataTypeName: "date",
     showForDisplay: true,
+    displayFormat: "{0:yyyy-MM-dd}",
   },
   {
     propertyPath: "enabled",

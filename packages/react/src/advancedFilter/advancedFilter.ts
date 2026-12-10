@@ -57,6 +57,13 @@ export interface UseAdvancedFilterResult {
   reset: () => void;
 }
 
+/** 日期条件值是否可解析（条件值按 ISO 串存储）；坏值视为未填，避免非法日期进入查询 */
+function isValidDateText(v: unknown): boolean {
+  if (typeof v !== "string") return false;
+  const text = v.trim();
+  return text !== "" && !Number.isNaN(new Date(text).getTime());
+}
+
 /** 更新某个 group 节点（不可变，未命中返回原树） */
 function updateGroup(
   root: AdvancedConditionGroup,
@@ -264,15 +271,22 @@ export function useAdvancedFilter(props: AdvancedFilterProps): UseAdvancedFilter
 
       if (isRangeOperator(row.op)) {
         if (!Array.isArray(v) || v.length !== 2) return true;
-        return (
+        if (
           v[0] === null || v[0] === undefined || v[0] === "" ||
           v[1] === null || v[1] === undefined || v[1] === ""
-        );
+        ) return true;
+        // 日期区间按 ISO 串存储：任一端无法解析都视为未填
+        if (type === "date") return !isValidDateText(v[0]) || !isValidDateText(v[1]);
+        return false;
       }
       if (isMultiValueOperator(row.op)) {
         return !Array.isArray(v) || v.length === 0;
       }
-      if (type === "boolean" || type === "number" || type === "date") {
+      if (type === "date") {
+        // 日期值按 ISO 串存储：无法解析的坏串（如历史数据显示格式串）视为未填
+        return !isValidDateText(v);
+      }
+      if (type === "boolean" || type === "number") {
         return v === null || v === undefined || v === "";
       }
       return (

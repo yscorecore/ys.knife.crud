@@ -229,3 +229,42 @@ export function inferFieldType(
 export function inferColumnFieldType(column: Column): AdvancedFieldType {
   return inferFieldType(column.dataTypeName, !!column.enumOptionsSource);
 }
+
+/**
+ * 把 Column.displayFormat 归一化成日期库（dayjs / moment）可用的 pattern。
+ *
+ * 后端元数据里的 displayFormat 是 .NET 复合格式串（如 `{0:yyyy-MM-dd}`），语义是
+ * C# `string.Format` 的模板，不能直接当日期库 pattern 用：`dd` 会被日期库当成
+ * 「星期几短名称」，产出 `{0:2026-12-四}` 这类既不是日期也不可再解析的字符串。
+ *
+ * 归一化规则：
+ * - 剥掉 `{0:` ... `}` 复合格式外壳（`{0:...}` 或 `{0}`）；
+ * - .NET 符号映射到 dayjs/moment：`yyyy`→`YYYY`、`yy`→`YY`、`dd`→`DD`、
+ *   `d`→`D`、`fff`→`SSS`；`MM`/`HH`/`mm`/`ss` 两边同名，直接沿用；
+ * - 空串或剥壳后为空时回落 `YYYY-MM-DD`。
+ *
+ * 该函数幂等：传入已经归一化过的 pattern（如 `YYYY-MM-DD`）时原样返回。
+ */
+export function normalizeDatePattern(raw?: string | null): string {
+  if (!raw) return "YYYY-MM-DD";
+  const trimmed = raw.trim();
+  if (!trimmed) return "YYYY-MM-DD";
+  const composite = /^\{\d+(?::(.*))?\}$/.exec(trimmed);
+  const inner = (composite ? (composite[1] ?? "") : trimmed).trim();
+  if (!inner) return "YYYY-MM-DD";
+  return inner
+    .replace(/yyyy/g, "YYYY")
+    .replace(/yy/g, "YY")
+    .replace(/dd/g, "DD")
+    .replace(/fff/g, "SSS")
+    .replace(/d/g, "D");
+}
+
+/**
+ * 由「展示 pattern」推导交给后端的日期值格式：含时分秒的列保留到秒，
+ * 否则只到日。条件值始终按 ISO 风格存储（如 `2026-12-10`），
+ * 与展示格式解耦——后端拿到的永远是可解析的日期串。
+ */
+export function dateValueFormatOf(displayPattern: string): string {
+  return /[HhmsS]/.test(displayPattern) ? "YYYY-MM-DD HH:mm:ss" : "YYYY-MM-DD";
+}

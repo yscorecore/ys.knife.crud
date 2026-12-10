@@ -18,7 +18,7 @@ interface PageProps {
 
 /** 声明了 enumOptionsSource 的列在高级查询中按 enum 渲染（优先级高于 dataTypeName）。
  *  id 叠加 ignoreFilter: true：列仍正常展示，但不会进入高级查询的字段下拉。 */
-const advancedColumns = patchColumnList([...meta.columns, { propertyPath: "createdAt", displayName: "创建时间", dataTypeName: "date" }], (col) => {
+const advancedColumns = patchColumnList([...meta.columns, { propertyPath: "createdAt", displayName: "创建时间", dataTypeName: "date", displayFormat: "{0:yyyy-MM-dd}" }], (col) => {
   if (col.propertyPath === "name") {
     return {
       ...col,

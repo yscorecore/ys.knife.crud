@@ -3,7 +3,13 @@ import type { ReactNode } from "react";
 import { Button, DatePicker, Input, InputNumber, Popover, Select } from "antd";
 import type { Moment } from "moment";
 import moment from "moment";
-import { Operator, RELATIVE_DATE_PRESETS, isRelativeDateOperator } from "@ys-knife-crud/core";
+import {
+  Operator,
+  RELATIVE_DATE_PRESETS,
+  isRelativeDateOperator,
+  normalizeDatePattern,
+  dateValueFormatOf,
+} from "@ys-knife-crud/core";
 import type {
   AdvancedFieldType,
   AdvancedOperator,
@@ -22,7 +28,7 @@ export interface AdvancedValueEditorProps {
   options?: EnumOption[];
   /** enum 选项加载中 */
   optionsLoading?: boolean;
-  /** 日期格式化串，默认 YYYY-MM-DD */
+  /** 日期展示格式（日期库 pattern）。可直接传 .NET 复合格式串，内部会归一化 */
   valueFormat?: string;
   /** 值变化回调（替代 Vue 的 update:modelValue） */
   onChange?: (value: unknown) => void;
@@ -53,7 +59,9 @@ function recentRange(days: number): [Moment, Moment] {
 export function YsAdvancedValueEditor(props: AdvancedValueEditorProps) {
   const [recentDays, setRecentDays] = useState(7);
 
-  const valueFormat = props.valueFormat ?? "YYYY-MM-DD";
+  /** 展示格式（仅用于渲染）；值始终按 storeFormat（ISO）存储，与展示解耦 */
+  const valueFormat = normalizeDatePattern(props.valueFormat);
+  const storeFormat = dateValueFormatOf(valueFormat);
   const isRange = props.op === Operator.Between || props.op === Operator.NotBetween;
   const isMulti = props.op === Operator.In || props.op === Operator.NotIn;
 
@@ -66,13 +74,19 @@ export function YsAdvancedValueEditor(props: AdvancedValueEditorProps) {
       ? raw
       : undefined;
   const multiValue = Array.isArray(raw) ? (raw as (string | number | boolean)[]) : [];
-  const dateRangeValue: [Moment, Moment] | null =
-    Array.isArray(raw) &&
-    raw.length === 2 &&
-    typeof raw[0] === "string" &&
-    typeof raw[1] === "string"
-      ? [moment(raw[0]), moment(raw[1])]
-      : null;
+  /** 回填日期：解析失败（如历史坏值）一律降级为空，避免把 Invalid Date 交给 DatePicker */
+  const parseDate = (v: unknown): Moment | null => {
+    if (typeof v !== "string" || !v) return null;
+    const parsed = moment(v);
+    return parsed.isValid() ? parsed : null;
+  };
+  const dateRangeValue: [Moment, Moment] | null = (() => {
+    if (!Array.isArray(raw) || raw.length !== 2) return null;
+    const start = parseDate(raw[0]);
+    const end = parseDate(raw[1]);
+    return start && end ? [start, end] : null;
+  })();
+  const dateValue = parseDate(raw);
   const rangeStart =
     Array.isArray(raw) && typeof raw[0] === "number" ? raw[0] : undefined;
   const rangeEnd =
@@ -89,7 +103,7 @@ export function YsAdvancedValueEditor(props: AdvancedValueEditorProps) {
     const n = recentDays;
     if (!n || n < 1) return;
     const [start, end] = recentRange(n);
-    emit([start.format(valueFormat), end.format(valueFormat)]);
+    emit([start.format(storeFormat), end.format(storeFormat)]);
   };
 
   let editor: ReactNode;
@@ -176,9 +190,9 @@ export function YsAdvancedValueEditor(props: AdvancedValueEditorProps) {
             "最近 30 天": recentRange(30),
             "最近 90 天": recentRange(90),
           }}
-          onChange={(dates, dateStrings) => {
+          onChange={(dates) => {
             if (!dates) emit(null);
-            else emit([dateStrings[0], dateStrings[1]]);
+            else emit([dates[0]!.format(storeFormat), dates[1]!.format(storeFormat)]);
           }}
         />
         <Popover
@@ -211,9 +225,9 @@ export function YsAdvancedValueEditor(props: AdvancedValueEditorProps) {
     editor = (
       <DatePicker
         style={{ width: "100%" }}
-        value={typeof raw === "string" ? moment(raw) : null}
+        value={dateValue}
         format={valueFormat}
-        onChange={(_date, dateString) => emit(dateString || null)}
+        onChange={(date) => emit(date ? date.format(storeFormat) : null)}
         placeholder="选择日期"
         allowClear
       />

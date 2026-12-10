@@ -2,7 +2,12 @@
 import { computed, ref, type PropType } from "vue";
 import type { AdvancedFieldType, AdvancedOperator, EnumOption } from "@ys-knife-crud/core";
 import dayjs from "dayjs";
-import { RELATIVE_DATE_PRESETS, isRelativeDateOperator } from "@ys-knife-crud/core";
+import {
+  RELATIVE_DATE_PRESETS,
+  isRelativeDateOperator,
+  normalizeDatePattern,
+  dateValueFormatOf,
+} from "@ys-knife-crud/core";
 
 /**
  * YsAdvancedValueEditor：高级查询条件行里的「值」控件。
@@ -37,7 +42,7 @@ const props = defineProps({
   options: { type: Array as PropType<EnumOption[]>, default: () => [] },
   /** enum 选项加载中（el-select loading） */
   optionsLoading: { type: Boolean, default: false },
-  /** el-date-picker value-format，默认 YYYY-MM-DD */
+  /** 日期展示格式（日期库 pattern）。可直接传 .NET 复合格式串，内部会归一化 */
   valueFormat: { type: String, default: "YYYY-MM-DD" },
 });
 
@@ -71,9 +76,23 @@ const numberValue = computed<number | undefined>({
   set: (v) => emit("update:modelValue", v ?? null),
 });
 
+/** 展示格式（仅用于渲染）：displayFormat 是 .NET 复合格式串，先归一化 */
+const displayFormat = computed(() => normalizeDatePattern(props.valueFormat));
+
+/** 值格式（交给后端）：始终 ISO，与展示格式解耦 */
+const storeFormat = computed(() => dateValueFormatOf(displayFormat.value));
+
+/** 回填日期：解析失败（如历史坏值）一律降级为空，避免把非法日期交给 el-date-picker */
+function isValidDateText(text: string): boolean {
+  return !!text && dayjs(text).isValid();
+}
+
 /** date 单值（el-date-picker 吃 string | null） */
 const dateValue = computed<string | null>({
-  get: () => (typeof props.modelValue === "string" ? props.modelValue : null),
+  get: () => {
+    const v = props.modelValue;
+    return typeof v === "string" && isValidDateText(v) ? v : null;
+  },
   set: (v) => emit("update:modelValue", v),
 });
 
@@ -107,7 +126,12 @@ const dateRangeValue = computed<[string, string] | null>({
     if (!Array.isArray(props.modelValue) || props.modelValue.length !== 2) return null;
     const first = props.modelValue[0];
     const second = props.modelValue[1];
-    if (typeof first === "string" && typeof second === "string") {
+    if (
+      typeof first === "string" &&
+      typeof second === "string" &&
+      isValidDateText(first) &&
+      isValidDateText(second)
+    ) {
       return [first, second] as [string, string];
     }
     return null;
@@ -175,8 +199,8 @@ function applyRecentDays(): void {
   if (!n || n < 1) return;
   const [start, end] = recentRange(n);
   dateRangeValue.value = [
-    dayjs(start).format(props.valueFormat),
-    dayjs(end).format(props.valueFormat),
+    dayjs(start).format(storeFormat.value),
+    dayjs(end).format(storeFormat.value),
   ];
 }
 </script>
@@ -234,7 +258,8 @@ function applyRecentDays(): void {
     <el-date-picker
       v-model="dateRangeValue"
       type="daterange"
-      :value-format="valueFormat"
+      :format="displayFormat"
+      :value-format="storeFormat"
       start-placeholder="开始日期"
       end-placeholder="结束日期"
       :shortcuts="dateRangeShortcuts"
@@ -261,7 +286,8 @@ function applyRecentDays(): void {
     v-else-if="fieldType === 'date'"
     v-model="dateValue"
     type="date"
-    :value-format="valueFormat"
+    :format="displayFormat"
+    :value-format="storeFormat"
     placeholder="选择日期"
     clearable
   />

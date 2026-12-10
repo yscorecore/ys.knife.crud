@@ -4,6 +4,7 @@ import {
   OPERATOR_LABELS,
   isConditionGroup,
   isNullOperator,
+  normalizeDatePattern,
   type AdvancedCondition,
   type AdvancedConditionGroup as ConditionGroup,
   type AdvancedConditionNode,
@@ -38,8 +39,9 @@ export function YsAdvancedConditionGroup(props: AdvancedConditionGroupProps) {
   const columnOf = (propertyPath: string): Column | undefined =>
     ctx.columns.find((c) => c.propertyPath === propertyPath);
 
+  /** 日期列的展示格式：displayFormat 是 .NET 复合格式串，需归一化成日期库 pattern */
   const valueFormatOf = (propertyPath: string): string =>
-    columnOf(propertyPath)?.displayFormat ?? "YYYY-MM-DD";
+    normalizeDatePattern(columnOf(propertyPath)?.displayFormat);
 
   return (
     <div className={`yk-adv-group level-${level}${level === 0 ? " is-root" : ""}`}>

@@ -7,7 +7,12 @@ import type {
   Column,
   EnumOption,
 } from "@ys-knife-crud/core";
-import { OPERATOR_LABELS, isConditionGroup, isNullOperator } from "@ys-knife-crud/core";
+import {
+  OPERATOR_LABELS,
+  isConditionGroup,
+  isNullOperator,
+  normalizeDatePattern,
+} from "@ys-knife-crud/core";
 import YsAdvancedValueEditor from "./advancedValueEditor.vue";
 import {
   ADVANCED_FILTER_KEY,
@@ -89,9 +94,9 @@ function columnOf(propertyPath: string): Column | undefined {
   return ctx.columns.find((c) => c.propertyPath === propertyPath);
 }
 
-// 日期字段的 value-format：优先用 Column.displayFormat，缺省回落 YYYY-MM-DD
+// 日期列的展示格式：displayFormat 是 .NET 复合格式串，需归一化成日期库 pattern
 function valueFormatOf(propertyPath: string): string {
-  return columnOf(propertyPath)?.displayFormat ?? "YYYY-MM-DD";
+  return normalizeDatePattern(columnOf(propertyPath)?.displayFormat);
 }
 </script>
 
