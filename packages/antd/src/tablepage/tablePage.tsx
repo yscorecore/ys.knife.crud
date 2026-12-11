@@ -82,7 +82,8 @@ export interface YsTablePageProps {
   enableAdvancedFilter?: boolean;
   showQuickQuery?: boolean;
   quickQueries?: SavedQuery[];
-  loadQuickQueryFun?: () => Promise<SavedQuery[]>;
+  /** 异步加载快速查询列表：可返回 null（无结果 / 已取消），signal 卸载时 abort */
+  loadQuickQueryFun?: (signal?: AbortSignal) => Promise<SavedQuery[] | null>;
   saveQuickQueryFun?: (queries: SavedQuery[]) => Promise<void | SavedQuery[]>;
   singleLine?: boolean;
   /** 简单查询控件变化是否立即触发查询（文本输入去抖 500ms），默认 false（点「查询」才查） */

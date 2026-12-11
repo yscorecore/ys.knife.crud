@@ -180,8 +180,9 @@ export interface FilterPanelProps {
   showQuickQuery?: boolean;
   /** 快速查询列表（替代 v-model:quick-queries） */
   quickQueries?: SavedQuery[];
-  /** 异步加载快速查询列表（读） */
-  loadQuickQueryFun?: () => Promise<SavedQuery[]>;
+  /** 异步加载快速查询列表（读）：返回 null 视为「本次无结果」（请求被取消 / 无数据），
+   *  保持现有列表不变；signal 在卸载时 abort，可用于取消未完成的请求 */
+  loadQuickQueryFun?: (signal?: AbortSignal) => Promise<SavedQuery[] | null>;
   /** 异步保存快速查询（写）：每次新增或删除后全量覆盖保存 */
   saveQuickQueryFun?: (queries: SavedQuery[]) => Promise<void | SavedQuery[]>;
   /** 单行模式 */
@@ -367,10 +368,12 @@ export const YsFilterPanel = forwardRef<FilterPanelHandle, FilterPanelProps>(
     useEffect(() => {
       const load = latestProps.current.loadQuickQueryFun;
       if (!load) return;
+      const controller = new AbortController();
       let cancelled = false;
-      load()
+      load(controller.signal)
         .then((loaded) => {
-          if (cancelled) return;
+          // 返回 null（请求被取消 / 无数据）或已卸载：忽略，保持现有列表
+          if (cancelled || loaded == null) return;
           commitQuickQueries(loaded);
         })
         .catch(() => {
@@ -378,6 +381,8 @@ export const YsFilterPanel = forwardRef<FilterPanelHandle, FilterPanelProps>(
         });
       return () => {
         cancelled = true;
+        // 中止未完成的加载请求，避免卸载后回填
+        controller.abort();
       };
       // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);

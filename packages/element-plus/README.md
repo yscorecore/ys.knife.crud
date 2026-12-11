@@ -162,7 +162,7 @@ All props of the three wrapped components are **flattened** onto `YsTablePage` (
 | `enableAdvancedFilter` | `boolean` | `false` | Enable switching to the built-in advanced-filter panel. Its fields come from the columns loaded by `metaFun` (no separate column list needed); columns declaring `enumOptionsSource` render as enum with synchronous options, and columns with `ignoreFilter: true` are excluded from the field dropdown. |
 | `showQuickQuery` | `boolean` | `false` | Show saved-query tags in simple mode. |
 | `quickQueries` | `SavedQuery[]` | `undefined` | Saved-query list. `v-model:quick-queries`. |
-| `loadQuickQueryFun` | `() => Promise<SavedQuery[]>` | — | Async loader for saved queries (auto-called on mount). |
+| `loadQuickQueryFun` | `(signal?: AbortSignal) => Promise<SavedQuery[] \| null>` | — | Async loader for saved queries (auto-called on mount). Return `null` to skip applying (e.g. request cancelled / no data); `signal` is aborted when the panel unmounts. |
 | `saveQuickQueryFun` | `(queries: SavedQuery[]) => Promise<void \| SavedQuery[]>` | — | Async full-list persister, called after every add/delete. |
 | `singleLine` | `boolean` | `false` | Collapse overflow filter items into one line with an expand toggle. |
 | `searchOnChange` | `boolean` | `false` | Simple mode only: trigger search automatically when a filter control changes. Text inputs are debounced (500 ms); other controls (date, select, range, boolean…) search immediately. The 查询 button and Enter still work; reset fires once; mount-time initialization never searches; advanced mode is unaffected. |

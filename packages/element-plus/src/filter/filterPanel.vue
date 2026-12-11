@@ -63,11 +63,15 @@ const props = defineProps({
   },
   /**
    * 异步加载快速查询列表（如从后端拉取已保存的预设）。
-   * 存在时组件 onMounted 自动调用，返回的 SavedQuery[] 填充快速查询列表。
+   * 存在时组件 onMounted 自动调用，返回的 SavedQuery[] 填充快速查询列表；
+   * 返回 null 视为「本次无结果」（如请求被取消 / 后端无数据），保持现有列表不变。
+   * 入参 signal 在组件卸载时 abort，可用于取消未完成的请求。
    * 后端只需存 group + name + description，filterInfo 由组件按 advancedColumns 重算。
    */
   loadQuickQueryFun: {
-    type: Function as PropType<() => Promise<SavedQuery[]>>,
+    type: Function as PropType<
+      (signal?: AbortSignal) => Promise<SavedQuery[] | null>
+    >,
     required: false,
   },
   /**
@@ -134,6 +138,9 @@ const itemsEl = ref<HTMLElement | null>(null);
 
 /** 内部 fallback 状态（quickQueries prop 未传时使用） */
 const internalQuickQueries = ref<SavedQuery[]>([]);
+
+/** 快速查询加载的中止控制器：组件卸载时 abort 未完成的加载请求 */
+let quickQueryAbort: AbortController | null = null;
 
 /** 当前生效的快速查询列表（prop 优先，否则内部 ref） */
 const quickQueriesState = computed<SavedQuery[]>(
@@ -245,13 +252,18 @@ function recomputeFilterInfo(group: AdvancedConditionGroup): FilterInfo {
 /* onMounted：若提供了 loadQuickQueryFun，异步加载已存查询并填充列表 */
 onMounted(async () => {
   if (!props.loadQuickQueryFun) return;
+  // 卸载时 abort，避免请求返回后继续改状态 / 再发事件
+  const controller = new AbortController();
+  quickQueryAbort = controller;
   try {
-    const loaded = await props.loadQuickQueryFun();
+    const loaded = await props.loadQuickQueryFun(controller.signal);
+    // 返回 null（请求被取消 / 无数据）或组件已卸载：忽略，保持现有列表
+    if (loaded == null || controller.signal.aborted) return;
     // 回填只接收条件对象（group）；FilterInfo 在点击标签时按 group 现算
     internalQuickQueries.value = loaded;
     emit("update:quickQueries", loaded);
   } catch {
-    ElMessage.error("加载快速查询失败");
+    if (!controller.signal.aborted) ElMessage.error("加载快速查询失败");
   }
 });
 
@@ -366,6 +378,9 @@ onMounted(() => {
 onBeforeUnmount(() => {
   resizeObserver?.disconnect();
   resizeObserver = null;
+  // 中止未完成的快速查询加载，避免卸载后回填
+  quickQueryAbort?.abort();
+  quickQueryAbort = null;
 });
 
 /** collapsed / singleLine 变化时，nextTick 后重新测量（DOM 已切换 display 模式） */

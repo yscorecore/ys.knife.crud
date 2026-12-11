@@ -53,7 +53,7 @@ const props = defineProps({
   enableAdvancedFilter: { type: Boolean, default: false },
   showQuickQuery: { type: Boolean, default: false },
   quickQueries: { type: Array as PropType<SavedQuery[]>, default: undefined },
-  loadQuickQueryFun: { type: Function as PropType<() => Promise<SavedQuery[]>>, required: false },
+  loadQuickQueryFun: { type: Function as PropType<(signal?: AbortSignal) => Promise<SavedQuery[] | null>>, required: false },
   saveQuickQueryFun: { type: Function as PropType<(queries: SavedQuery[]) => Promise<void | SavedQuery[]>>, required: false },
   singleLine: { type: Boolean, default: false },
   /** 简单查询控件变化是否立即触发查询（文本输入去抖 500ms），默认 false（点「查询」才查） */
