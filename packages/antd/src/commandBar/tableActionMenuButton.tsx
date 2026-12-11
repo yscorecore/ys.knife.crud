@@ -161,10 +161,13 @@ export const YsTableActionMenuButton = forwardRef<
     { key: "export", label: (<><ExportIcon />导出 Excel</>) },
     { key: "config", label: (<><ConfigIcon />列设置</>) },
     { type: "divider" },
-    {
-      key: "view-table",
-      label: (<><CheckMark checked={table.viewMode === "table"} />表格视图</>),
-    },
+    /* 没有任何其他视图（卡片 / 列表插槽）时，「表格视图」无从切换，入口一并隐藏 */
+    ...(table.slotNames.includes("card") || table.slotNames.includes("list")
+      ? [{
+          key: "view-table",
+          label: (<><CheckMark checked={table.viewMode === "table"} />表格视图</>),
+        }]
+      : []),
     ...(table.slotNames.includes("card")
       ? [{
           key: "view-card",

@@ -187,10 +187,11 @@ const viewAreaEl = ref<HTMLElement | null>(null);
 /** el-table 高度（= view-area 高度）；未测量到或非表格视图时为 undefined（表格自然撑开） */
 const tableHeight = ref<number | undefined>(undefined);
 
-/** 重新测量：表格视图下把 view-area 的高度交给 el-table，由表格自己承担横竖滚动 */
+/** 重新测量：表格视图且开启「锁定表头」时把 view-area 的高度交给 el-table，
+ *  由表格自己承担横竖滚动（表头固定）；未锁定时不设高度，表格自然撑开、表头随内容滚走 */
 function measureTableHeight(): void {
   const el = viewAreaEl.value;
-  if (!el || currentViewMode.value !== "table") {
+  if (!el || currentViewMode.value !== "table" || !currentStickyHeader.value) {
     tableHeight.value = undefined;
     return;
   }
@@ -430,6 +431,9 @@ function setStickyHeader(sticky: boolean): void {
   currentStickyHeader.value = sticky;
 }
 
+// 锁定开关变化后重新测量：关闭时不再给 el-table 固定高度（表头随内容滚走）
+watch(currentStickyHeader, () => measureTableHeight());
+
 /**
  * 父组件已提供的插槽名列表。slots 是响应式 proxy，Object.keys 在 computed 内
  * 调用会被追踪；外部菜单据此决定「卡片 / 列表视图」入口是否显示
@@ -616,7 +620,7 @@ const tableApi: TableApi = {
     <!-- 视图区域：三视图二选一 + 统一加载遮罩。view-area 为遮罩提供定位上下文（position:relative）
          表格视图改用 el-table 内部滚动（height 模式），view-area 自身不再出滚动条 -->
     <div ref="viewAreaEl" class="yk-table__view-area"
-      :class="{ 'yk-table__view-area--native-scroll': currentViewMode === 'table' }">
+      :class="{ 'yk-table__view-area--native-scroll': currentViewMode === 'table' && currentStickyHeader }">
       <!-- 表格视图：v-if 与卡片视图二选一；切回本视图后由 useSelection.restoreSelection
            把跨页累计选中恢复到勾选列（选中状态以 rowKey Map 为准，不再用 reserve-selection） -->
       <div v-if="currentViewMode === 'table'" class="yk-table__table-wrap"

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { computed } from "vue";
 import type { TableApi } from "@ys-knife-crud/core";
 
 /**
@@ -15,6 +16,13 @@ const props = defineProps<{
   /** 当前表格实例（TableApi，必填）：所有命令都经它调用 */
   table: TableApi;
 }>();
+
+/** 是否存在其他视图（卡片 / 列表）：都没有时「表格视图」无从切换，入口一并隐藏 */
+const hasOtherView = computed(
+  () =>
+    props.table.slotNames.includes("card") ||
+    props.table.slotNames.includes("list"),
+);
 
 /** 下拉菜单命令分派：全部直接调 table api */
 function onCommand(command: string): void {
@@ -102,7 +110,8 @@ function onCommand(command: string): void {
           </svg>
           列设置
         </el-dropdown-item>
-        <el-dropdown-item command="view-table" divided>
+        <!-- 没有任何其他视图（卡片 / 列表插槽）时，「表格视图」入口一并隐藏 -->
+        <el-dropdown-item v-if="hasOtherView" command="view-table" divided>
           <span class="yk-table-action-menu-button__check">{{ table.viewMode === "table" ? "✓" : "" }}</span>表格视图
         </el-dropdown-item>
         <!-- 卡片 / 列表入口仅在父组件提供了对应插槽时显示，避免切过去只有 JSON 兜底 -->
