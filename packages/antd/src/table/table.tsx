@@ -761,10 +761,11 @@ export const YsTable = forwardRef<TableApi, YsTableProps>(function YsTable(props
   /**
    * 表格视图改用 antd 原生滚动：scroll.x 撑开总宽、scroll.y 让表体在表头下方独立滚动。
    * 这样横向滚动条属于表体底部、竖向滚动条从表头下方开始，看起来就是表格自带的滚动能力，
-   * 而不是外层容器（view-area）加出来的一根。表头因此恒固定（sticky-header 的期望形态）。
+   * 而不是外层容器（view-area）加出来的一根。仅在「锁定表头」开启时才设 scroll.y——
+   * 关闭时表格自然撑开、表头随内容滚走（由 view-area 统一滚动）。
    */
   useEffect(() => {
-    if (currentViewMode !== "table") {
+    if (currentViewMode !== "table" || !currentStickyHeader) {
       setTableBodyHeight(undefined);
       return;
     }
@@ -781,7 +782,7 @@ export const YsTable = forwardRef<TableApi, YsTableProps>(function YsTable(props
     const observer = new ResizeObserver(measure);
     observer.observe(el);
     return () => observer.disconnect();
-  }, [currentViewMode, tableBodyHeight, columns.length]);
+  }, [currentViewMode, currentStickyHeader, tableBodyHeight, columns.length]);
 
   const rowSelection = currentShowCheckbox
     ? {
@@ -815,7 +816,7 @@ export const YsTable = forwardRef<TableApi, YsTableProps>(function YsTable(props
 
       <div
         ref={viewAreaRef}
-        className={`yk-table__view-area${currentViewMode === "table" ? " yk-table__view-area--native-scroll" : ""}`}
+        className={`yk-table__view-area${currentViewMode === "table" && currentStickyHeader ? " yk-table__view-area--native-scroll" : ""}`}
       >
         {currentViewMode === "table" ? (
           <div className="yk-table__table-wrap">
@@ -823,10 +824,10 @@ export const YsTable = forwardRef<TableApi, YsTableProps>(function YsTable(props
               columns={antdColumns}
               dataSource={rows}
               rowKey={rowKey}
-              bordered
+              /* 不传 bordered：使用 antd 默认样式（仅横向行分隔线，不显示列间竖线） */
               pagination={false}
               rowSelection={rowSelection}
-              scroll={{ x: tableMinWidth, y: tableBodyHeight }}
+              scroll={{ x: tableMinWidth, y: currentStickyHeader ? tableBodyHeight : undefined }}
               locale={{ emptyText: props.empty ?? <Empty description="暂无数据" /> }}
             />
           </div>
