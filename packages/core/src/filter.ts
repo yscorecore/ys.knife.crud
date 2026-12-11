@@ -15,6 +15,12 @@ export interface FilterItemApi {
      */
     readonly filter: FilterInfo | null;
     reset(): void;
+    /**
+     * 可选。仅「值变更带去抖」的控件（目前是文本 / 多文本）实现：
+     * 立即把待生效的值落到 filter 上，供 panel 在「查询」「重置」前调用，
+     * 避免用户输完 500ms 内点查询时仍用旧值。
+     */
+    flush?(): void;
 }
 export interface FilterPanelProps {
     /** 是否渲染内置「搜索」按钮，默认 true。false 时外部自实现按钮经 ref 取 filter 触发 */

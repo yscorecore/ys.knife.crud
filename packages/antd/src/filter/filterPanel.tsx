@@ -186,6 +186,13 @@ export interface FilterPanelProps {
   saveQuickQueryFun?: (queries: SavedQuery[]) => Promise<void | SavedQuery[]>;
   /** 单行模式 */
   singleLine?: boolean;
+  /**
+   * 简单查询模式下，控件值变化是否立即触发查询（无需点「查询」按钮），默认 false。
+   * - 文本 / 多文本输入做 500ms 去抖（值稳定后才查），其余控件（日期、下拉、区间、布尔等）立即查
+   * - 「查询」按钮与回车仍然可用；重置只触发一次 onReset，不会重复查询
+   * - 高级查询模式不受影响；挂载期（子项注册、默认值初始化）不会触发查询
+   */
+  searchOnChange?: boolean;
   /** 默认插槽（filter items） */
   children?: ReactNode;
   /** 查询回调（替代 search 事件） */
@@ -224,6 +231,7 @@ export const YsFilterPanel = forwardRef<FilterPanelHandle, FilterPanelProps>(
     const advancedColumns = props.advancedColumns ?? [];
     const showQuickQuery = props.showQuickQuery ?? false;
     const singleLine = props.singleLine ?? false;
+    const searchOnChange = props.searchOnChange ?? false;
 
     const rootRef = useRef<RootFilterPanelHandle | null>(null);
     const advancedRef = useRef<AdvancedFilterPanelHandle | null>(null);
@@ -244,7 +252,43 @@ export const YsFilterPanel = forwardRef<FilterPanelHandle, FilterPanelProps>(
       return rootRef.current?.filter ?? (emptyFilter() as unknown as FilterInfo);
     };
 
-    const doSearch = (): void => props.onSearch?.(currentFilter());
+    const doSearch = (): void => {
+      const f = currentFilter();
+      lastEmittedRef.current = String(f);
+      props.onSearch?.(f);
+    };
+
+    /* ---- searchOnChange：控件变化立即查询 ---- */
+    /** 上次已发出的条件快照（toString）：避免同一条件重复触发查询 */
+    const lastEmittedRef = useRef("");
+    /** 挂载完成前不自动查询：子项注册、默认值初始化不算「控件变化」 */
+    const readyRef = useRef(false);
+    /** 重置进行中：抑制自动查询（onReset 本身已通知外部查询） */
+    const resettingRef = useRef(false);
+
+    useEffect(() => {
+      // setTimeout(0) 让挂载期的注册与默认值提交全部沉淀后再开放自动查询
+      const timer = setTimeout(() => {
+        readyRef.current = true;
+        // 初始条件（子项默认值）记为已发出，避免首次控件变化被误判为重复
+        lastEmittedRef.current = String(currentFilter());
+      }, 0);
+      return () => clearTimeout(timer);
+      // currentFilter 现读最新注册表，无需列入依赖
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, []);
+
+    /** 子项值变化（root 的 notify 回调）→ 按需自动查询 */
+    const handleItemsChange = (): void => {
+      if (!searchOnChange || mode !== "simple" || !readyRef.current || resettingRef.current) {
+        return;
+      }
+      const f = currentFilter();
+      const key = String(f);
+      if (key === lastEmittedRef.current) return;
+      lastEmittedRef.current = key;
+      props.onSearch?.(f);
+    };
 
     /** 重置后是否待回调 onReset：子项 reset 是异步 state，需等提交后再取聚合结果 */
     const pendingResetRef = useRef(false);
@@ -256,6 +300,7 @@ export const YsFilterPanel = forwardRef<FilterPanelHandle, FilterPanelProps>(
     };
 
     const doReset = (): void => {
+      resettingRef.current = true;
       if (mode === "advanced") advancedRef.current?.reset();
       else rootRef.current?.reset();
       emitReset();
@@ -283,7 +328,11 @@ export const YsFilterPanel = forwardRef<FilterPanelHandle, FilterPanelProps>(
     useEffect(() => {
       if (!pendingResetRef.current) return;
       pendingResetRef.current = false;
-      latestProps.current.onReset?.(currentFilter());
+      const f = currentFilter();
+      // 重置后的条件记为已发出，避免子项延迟 notify 造成重复查询
+      lastEmittedRef.current = String(f);
+      resettingRef.current = false;
+      latestProps.current.onReset?.(f);
       // currentFilter 读取的是已提交的子项状态，无需列入依赖
       // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [resetToken]);
@@ -469,7 +518,13 @@ export const YsFilterPanel = forwardRef<FilterPanelHandle, FilterPanelProps>(
             )}
 
             <div className="yk-filter-panel__items" ref={itemsEl}>
-              <YsRootFilterPanel ref={rootRef}>{props.children}</YsRootFilterPanel>
+              <YsRootFilterPanel
+                ref={rootRef}
+                searchOnChange={searchOnChange}
+                onItemsChange={handleItemsChange}
+              >
+                {props.children}
+              </YsRootFilterPanel>
             </div>
 
             {(showSearch || showReset || enableAdvancedFilter) && (

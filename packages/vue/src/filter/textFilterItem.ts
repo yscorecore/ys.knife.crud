@@ -1,6 +1,7 @@
-import { computed, ref } from "vue";
+import { computed, inject, onScopeDispose, ref, watch } from "vue";
 import { filter, con, Operator } from "@ys-knife-crud/core";
 import type { FilterInfo } from "@ys-knife-crud/core";
+import { FilterPanelSearchOnChangeKey, SEARCH_ON_CHANGE_TEXT_DEBOUNCE } from "./filterPanel";
 
 /**
  * 文本（string）单字段查询条件逻辑：UI 库无关。
@@ -14,6 +15,11 @@ import type { FilterInfo } from "@ys-knife-crud/core";
  *   由 panel 端聚合时直接跳过，不参与 createAnd）
  * - 非空时 filterInfo 返回 filter(propertyPath, op, con(value))；
  *   con 把原始值包装成 Constant（ys.knife.query.js 的标准右值类型）
+ *
+ * 去抖：输入类控件不适合每次按键都触发查询。当所属 panel 开启 searchOnChange 时，
+ * 参与聚合/查询的值改为「值稳定 SEARCH_ON_CHANGE_TEXT_DEBOUNCE 毫秒后」才提交
+ * （debouncedValue），期间 panel 聚合结果不变；点「查询」/「重置」前 panel 会调
+ * flush() 立即落盘。未开启 searchOnChange 或脱离 panel 单独使用时为即时生效。
  *
  * 返回结构供 TextFilterItem.vue 组装成 FilterItemApi（filter 是 getter 读 computed.value，
  * 使 panel 端的 filter computed 能 track 到本 item 的 value 变化）；value ref 留给模板 v-model 用。
@@ -34,23 +40,64 @@ export interface TextFilterItemProps {
 }
 
 export function useTextFilterItem(props: TextFilterItemProps) {
-  const value = ref<string>(
-    typeof props.defaultValue === "string" ? props.defaultValue : "",
+  const initial = typeof props.defaultValue === "string" ? props.defaultValue : "";
+  const value = ref<string>(initial);
+  /** 参与聚合的值：searchOnChange 时滞后于 value（去抖），否则与 value 同步 */
+  const debouncedValue = ref<string>(initial);
+
+  /** panel 是否开启「控件变化立即查询」；未注入时为 null（视为关闭） */
+  const searchOnChange = inject(FilterPanelSearchOnChangeKey, null);
+
+  let timer: ReturnType<typeof setTimeout> | null = null;
+
+  function clearTimer(): void {
+    if (timer !== null) {
+      clearTimeout(timer);
+      timer = null;
+    }
+  }
+
+  /** 立即把当前输入值提交为聚合值（「查询」「重置」或关闭去抖时用） */
+  function flush(): void {
+    clearTimer();
+    debouncedValue.value = value.value;
+  }
+
+  watch(
+    value,
+    () => {
+      // 未开启 searchOnChange：保持即时生效，聚合结果随输入同步变化
+      if (!searchOnChange?.value) {
+        flush();
+        return;
+      }
+      // 开启 searchOnChange：值稳定 SEARCH_ON_CHANGE_TEXT_DEBOUNCE 后才提交
+      clearTimer();
+      timer = setTimeout(() => {
+        timer = null;
+        debouncedValue.value = value.value;
+      }, SEARCH_ON_CHANGE_TEXT_DEBOUNCE);
+    },
+    { flush: "sync" },
   );
+
+  onScopeDispose(clearTimer);
 
   function isEmpty(v: string): boolean {
     return v == null || v.trim() === "";
   }
 
   const filterInfo = computed<FilterInfo | null>(() => {
-    if (isEmpty(value.value)) return null;
-    return filter(props.propertyPath, props.op ?? Operator.Equals, con(value.value));
+    if (isEmpty(debouncedValue.value)) return null;
+    return filter(props.propertyPath, props.op ?? Operator.Equals, con(debouncedValue.value));
   });
 
   function reset(): void {
-    value.value =
-      typeof props.defaultValue === "string" ? props.defaultValue : "";
+    value.value = initial;
+    // reset 立即落盘：避免去抖期间残留旧条件
+    debouncedValue.value = initial;
+    clearTimer();
   }
 
-  return { value, filter: filterInfo, reset };
+  return { value, filter: filterInfo, reset, flush };
 }

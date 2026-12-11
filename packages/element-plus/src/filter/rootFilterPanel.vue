@@ -33,7 +33,7 @@ const props = defineProps({
 });
 
 /** 子项注册与基础聚合（UI 库无关的 composable） */
-const { filter: itemsFilter, register, reset } = useFilterPanel();
+const { filter: itemsFilter, register, reset, flush } = useFilterPanel();
 provide(FilterPanelKey, register);
 
 /** 最终查询条件：extraFilter + 子项聚合，按 AND 合并；全空时返回 emptyFilter() */
@@ -57,6 +57,8 @@ defineExpose({
   filter: filterInfo,
   /** 重置所有已注册子项（extraFilter 由外部自行维护） */
   reset: onReset,
+  /** 立即落盘所有带去抖子项的输入值（查询前取到最新条件） */
+  flush,
 });
 </script>
 

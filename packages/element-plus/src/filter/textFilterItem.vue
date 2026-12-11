@@ -47,17 +47,19 @@ const props = defineProps({
   placeholder: { type: String, required: false },
 });
 
-const { value, filter: filterInfo, reset } = useTextFilterItem(props);
+const { value, filter: filterInfo, reset, flush } = useTextFilterItem(props);
 
 /* 组装稳定 API 对象：filter 是 getter，每次调用读最新 computed.value，
  * 使 panel 端的 filter computed 能 track 到本 item 的 value 变化。
  * value ref 只在模板内用于 v-model，不暴露到 api（panel 与 demo 均不消费 api.value）。
- * api 透传给 YsFilterItemLayout（:api="api"），由 layout 在 onMounted 注册到 panel。 */
+ * api 透传给 YsFilterItemLayout（:api="api"），由 layout 在 onMounted 注册到 panel。
+ * flush 用于 panel 点「查询」「重置」前立即落盘去抖中的输入值。 */
 const api = {
   get filter() {
     return filterInfo.value;
   },
   reset,
+  flush,
 } as unknown as FilterItemApi;
 
 /* 模板里 v-model 直接绑 composable 的 value ref（Vue 自动解包）；value 是 Ref<string>，

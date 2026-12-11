@@ -12,6 +12,13 @@ export interface RootFilterPanelProps {
    * 传 null / 不传时忽略。
    */
   extraFilter?: FilterInfo | null;
+  /**
+   * 是否开启「控件变化立即查询」：为 true 时文本类子项对 notify 做去抖，
+   * 其余子项变化立即通知。
+   */
+  searchOnChange?: boolean;
+  /** 子项值变化（notify）后的回调，父面板据此实现 searchOnChange 自动查询 */
+  onItemsChange?: () => void;
   children?: ReactNode;
 }
 
@@ -37,21 +44,33 @@ export const YsRootFilterPanel = forwardRef<RootFilterPanelHandle, RootFilterPan
     const panelRef = useRef(panel);
     panelRef.current = panel;
 
+    /** props 快照：context 需要稳定引用，读取时取最新 props */
+    const propsRef = useRef(props);
+    propsRef.current = props;
+
     /**
      * context 值保持稳定引用：@ys-knife-crud/react 的 useFilterItem 以 context 身份作为
      * 注册 effect 的依赖，若每次渲染都产生新对象会反复注销/注册并触发更新死循环。
      * 只暴露稳定的 register / notify，filter/reset 用 getter 读取最新内部状态。
+     * notify 额外回调 props.onItemsChange（父面板的自动查询入口）；子项注册/注销
+     * 不经过 notify，因此挂载期不会误触发查询。
      */
     const contextValue = useMemo<FilterPanelApi>(
       () => ({
         get filter() {
           return panelRef.current.filter;
         },
+        get searchOnChange() {
+          return propsRef.current.searchOnChange === true;
+        },
         reset: () => panelRef.current.reset(),
         register: panel.register,
-        notify: panel.notify,
+        notify: () => {
+          panelRef.current.notify();
+          propsRef.current.onItemsChange?.();
+        },
       }),
-      [panel.register, panel.notify],
+      [panel.register],
     );
 
     /** 最终查询条件：extraFilter + 子项聚合，按 AND 合并；全空时返回 emptyFilter()。

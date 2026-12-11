@@ -40,15 +40,17 @@ const props = defineProps({
   placeholder: { type: String, required: false },
 });
 
-const { value, filter: filterInfo, reset } = useMultiTextFilterItem(props);
+const { value, filter: filterInfo, reset, flush } = useMultiTextFilterItem(props);
 
 /* 组装稳定 API 对象：filter 是 getter，读最新 computed.value，
- * 使 panel 端的 filter computed 能 track 到本 item 的 value 变化。 */
+ * 使 panel 端的 filter computed 能 track 到本 item 的 value 变化。
+ * flush 用于 panel 点「查询」「重置」前立即落盘去抖中的输入值。 */
 const api = {
   get filter() {
     return filterInfo.value;
   },
   reset,
+  flush,
 } as unknown as FilterItemApi;
 
 defineExpose(api);

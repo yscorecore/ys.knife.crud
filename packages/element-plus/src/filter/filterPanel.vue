@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { toRef, computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from "vue";
+import { toRef, computed, nextTick, onBeforeUnmount, onMounted, provide, ref, watch } from "vue";
 import type { PropType } from "vue";
 import { ElMessage, ElMessageBox } from "element-plus";
 import type {
@@ -8,7 +8,7 @@ import type {
   FilterInfo,
 } from "@ys-knife-crud/core";
 import { emptyFilter } from "@ys-knife-crud/core";
-import { useAdvancedFilter } from "@ys-knife-crud/vue";
+import { FilterPanelSearchOnChangeKey, useAdvancedFilter } from "@ys-knife-crud/vue";
 import YsAdvancedFilterPanel from "../advancedFilter/advancedFilterPanel.vue";
 import type { SavedQuery } from "../advancedFilter/advancedFilterContext";
 import YsRootFilterPanel from "./rootFilterPanel.vue";
@@ -86,6 +86,13 @@ const props = defineProps({
    * 高级查询模式不受此属性影响（仍是多行）。
    */
   singleLine: { type: Boolean, default: false },
+  /**
+   * 简单查询模式下，控件值变化是否立即触发查询（无需点「查询」按钮），默认 false。
+   * - 文本 / 多文本输入做 500ms 去抖（值稳定后才查），其余控件（日期、下拉、区间、布尔等）立即查
+   * - 「查询」按钮与回车仍然可用；重置只触发一次 reset，不会重复查询
+   * - 高级查询模式不受影响；挂载期（子项注册、默认值初始化）不会触发查询
+   */
+  searchOnChange: { type: Boolean, default: false },
 });
 
 const emit = defineEmits<{
@@ -104,6 +111,17 @@ const rootRef = ref<InstanceType<typeof YsRootFilterPanel> | null>(null);
 
 /** 当前查询模式：simple=固定条件插槽，advanced=内置高级查询面板 */
 const mode = ref<"simple" | "advanced">("simple");
+
+/* ---- searchOnChange：控件变化立即查询 ---- */
+/** 把「面板是否要求控件变化立即查询」下发给文本类 item（决定是否对输入退化去抖） */
+provide(FilterPanelSearchOnChangeKey, toRef(props, "searchOnChange"));
+
+/** 挂载完成后才允许自动查询：子项注册、默认值初始化引发的聚合变化不算「控件变化」 */
+const ready = ref(false);
+/** 重置进行中：抑制 reset 引发的自动查询（reset 事件本身已通知外部查询） */
+let resetting = false;
+/** 上次已发出的条件快照（toString）：避免同一条件重复触发查询 */
+let lastEmitted = "";
 
 /* ---- 单行模式（singleLine）相关状态 ---- */
 /** 折叠态：true=单行（默认），false=展开恢复多行。仅 singleLine=true 时生效 */
@@ -138,18 +156,50 @@ const currentFilter = toRef((): FilterInfo => {
 });
 
 function onSearch(): void {
-  emit("search", currentFilter.value);
+  // 去抖中的文本输入先落盘，保证用最新条件查询
+  if (mode.value === "simple") rootRef.value?.flush();
+  const f = currentFilter.value;
+  lastEmitted = String(f);
+  emit("search", f);
 }
 
 function onReset(): void {
+  // 重置期间抑制自动查询：reset 事件已携带重置后条件通知外部
+  resetting = true;
   if (mode.value === "advanced") {
     advancedPanelRef.value?.reset();
   } else {
     rootRef.value?.reset();
   }
   // 子项 reset 后（Vue ref 同步更新）重算聚合条件：带默认值的项恢复默认后仍需参与查询
-  emit("reset", currentFilter.value);
+  const f = currentFilter.value;
+  lastEmitted = String(f);
+  emit("reset", f);
+  nextTick(() => {
+    resetting = false;
+  });
 }
+
+/* 模式切换不算「控件变化」：同步把当前（新模式）条件记为已发出，避免切换引发自动查询 */
+watch(
+  mode,
+  () => {
+    lastEmitted = String(currentFilter.value);
+  },
+  { flush: "sync" },
+);
+
+/**
+ * 控件变化自动查询：仅简单模式 + searchOnChange=true + 挂载完成 + 非重置期间生效。
+ * 文本输入的去抖在 item 内部完成——只有去抖值变化才会让聚合条件变化触发这里。
+ */
+watch(currentFilter, (f) => {
+  if (!props.searchOnChange || mode.value !== "simple" || !ready.value || resetting) return;
+  const key = String(f);
+  if (key === lastEmitted) return;
+  lastEmitted = key;
+  emit("search", f);
+});
 
 /* 高级面板 search/reset 透传 */
 function onAdvancedSearch(f: FilterInfo): void {
@@ -301,6 +351,11 @@ async function removeQuickQuery(id: string): Promise<void> {
 
 /* ---------------- 单行模式生命周期：挂载时测量 + ResizeObserver 监听宽度变化 ---------------- */
 onMounted(() => {
+  // 挂载完成后再开放自动查询（子项注册与默认值初始化引发的聚合变化不算控件变化）
+  nextTick(() => {
+    ready.value = true;
+    lastEmitted = String(currentFilter.value);
+  });
   if (!props.singleLine) return;
   // 首次测量（slot 子项已挂载）
   measureAndHide();

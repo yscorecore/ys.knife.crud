@@ -2,7 +2,10 @@ import { forwardRef, useImperativeHandle, useMemo } from "react";
 import { Input } from "antd";
 import type { FilterItemApi } from "@ys-knife-crud/core";
 import type { Operator } from "@ys-knife-crud/core";
-import { useTextFilterItem } from "@ys-knife-crud/react";
+import {
+  SEARCH_ON_CHANGE_TEXT_DEBOUNCE,
+  useTextFilterItem,
+} from "@ys-knife-crud/react";
 import { YsFilterItemLayout } from "./filterItemLayout";
 import "./textFilterItem.css";
 
@@ -40,7 +43,7 @@ export const YsTextFilterItem = forwardRef<FilterItemApi, TextFilterItemProps>(
     useImperativeHandle(ref, () => api, [api]);
 
     return (
-      <YsFilterItemLayout label={props.label} api={api}>
+      <YsFilterItemLayout label={props.label} api={api} notifyDelayMs={SEARCH_ON_CHANGE_TEXT_DEBOUNCE}>
         <Input
           value={value}
           onChange={(e) => setValue(e.target.value)}

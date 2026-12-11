@@ -1,4 +1,4 @@
-import { computed, ref, type InjectionKey } from "vue";
+import { computed, ref, type InjectionKey, type Ref } from "vue";
 import { FilterInfo, emptyFilter } from "@ys-knife-crud/core";
 import type { FilterItemApi } from "@ys-knife-crud/core";
 
@@ -22,6 +22,18 @@ export type FilterItemRegisterFn = (api: FilterItemApi) => () => void;
 
 /** provide/inject token：Panel provide 一个 register 函数，Item inject 它 */
 export const FilterPanelKey: InjectionKey<FilterItemRegisterFn> = Symbol("YsFilterPanel");
+
+/** 文本类条件的去抖毫秒：面板开启 searchOnChange 时，值稳定这么久才参与聚合/查询 */
+export const SEARCH_ON_CHANGE_TEXT_DEBOUNCE = 500;
+
+/**
+ * provide/inject token：Panel provide searchOnChange 的响应式引用。
+ * 文本 / 多文本 item inject 它，决定是否对值做 SEARCH_ON_CHANGE_TEXT_DEBOUNCE 去抖；
+ * 未注入（脱离面板单独使用）时保持即时生效。
+ */
+export const FilterPanelSearchOnChangeKey: InjectionKey<Ref<boolean>> = Symbol(
+  "YsFilterPanelSearchOnChange",
+);
 
 export function useFilterPanel() {
   /** 已注册的子 item；响应式 Map，增删后整体替换触发 track */
@@ -55,6 +67,11 @@ export function useFilterPanel() {
     for (const api of items.value.values()) api.reset();
   }
 
+  /** 立即落盘所有带去抖的子项值（「查询」「重置」前调用，避免用旧值查询） */
+  function flush(): void {
+    for (const api of items.value.values()) api.flush?.();
+  }
+
   // 字段在前，函数在后（与 useCustomConfig 返回结构一致）
-  return { filter, register, reset };
+  return { filter, register, reset, flush };
 }

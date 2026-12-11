@@ -1,7 +1,10 @@
 import { forwardRef, useImperativeHandle, useMemo } from "react";
 import { Input } from "antd";
 import type { FilterItemApi, Operator } from "@ys-knife-crud/core";
-import { useMultiTextFilterItem } from "@ys-knife-crud/react";
+import {
+  SEARCH_ON_CHANGE_TEXT_DEBOUNCE,
+  useMultiTextFilterItem,
+} from "@ys-knife-crud/react";
 import { YsFilterItemLayout } from "./filterItemLayout";
 import "./textFilterItem.css";
 
@@ -39,7 +42,12 @@ export const YsMultiTextFilterItem = forwardRef<FilterItemApi, MultiTextFilterIt
     useImperativeHandle(ref, () => api, [api]);
 
     return (
-      <YsFilterItemLayout label={props.label} api={api} minWidth={240}>
+      <YsFilterItemLayout
+        label={props.label}
+        api={api}
+        minWidth={240}
+        notifyDelayMs={SEARCH_ON_CHANGE_TEXT_DEBOUNCE}
+      >
         <Input
           value={value}
           onChange={(e) => setValue(e.target.value)}

@@ -26,7 +26,13 @@ export interface FilterPanelApi {
   register(api: FilterItemApi): () => void;
   /** 子项值变化后通知面板重算 */
   notify(): void;
+  /** 面板是否要求「控件变化立即查询」（对应 YsFilterPanel 的 searchOnChange 属性）。
+   *  为 true 时文本类子项对 notify 做去抖，false / 未提供时即时通知 */
+  readonly searchOnChange?: boolean;
 }
+
+/** 文本类条件 notify 的去抖毫秒：面板开启 searchOnChange 时，值稳定这么久才通知面板 */
+export const SEARCH_ON_CHANGE_TEXT_DEBOUNCE = 500;
 
 export const FilterPanelContext = createContext<FilterPanelApi | null>(null);
 
@@ -90,8 +96,16 @@ export function useFilterPanel(): UseFilterPanelResult {
 /**
  * 子项侧：把当前 FilterItemApi 注册到父面板，并在 filter 值变化时 notify。
  * 返回父面板（可能不存在，此时返回 null）。
+ *
+ * @param notifyDelayMs 变化到 notify 的延迟毫秒（输入类控件传 SEARCH_ON_CHANGE_TEXT_DEBOUNCE）。
+ *   仅当面板开启 searchOnChange 时才生效：此时值稳定 notifyDelayMs 后才通知面板触发查询；
+ *   未开启时始终即时通知（保持「点查询才查」的原有行为，聚合条件随输入同步更新）。
+ *   连续变化会重置计时（尾触发去抖）。
  */
-export function useFilterItem(api: FilterItemApi): FilterPanelApi | null {
+export function useFilterItem(
+  api: FilterItemApi,
+  notifyDelayMs: number = 0,
+): FilterPanelApi | null {
   const panel = useContext(FilterPanelContext);
   const apiRef = useRef(api);
   apiRef.current = api;
@@ -112,10 +126,22 @@ export function useFilterItem(api: FilterItemApi): FilterPanelApi | null {
     return panel.register(proxy);
   }, [panel, proxy]);
 
-  // filter 值（对象身份）变化时通知面板重算
+  /** 挂载后的首次 notify 跳过：注册本身已经刷过聚合，重复通知会引发多余查询 */
+  const notifiedRef = useRef(false);
+
+  // filter 值（对象身份）变化时通知面板重算（按需去抖）
   useEffect(() => {
+    if (!notifiedRef.current) {
+      notifiedRef.current = true;
+      return;
+    }
+    const delay = notifyDelayMs > 0 && panel?.searchOnChange ? notifyDelayMs : 0;
+    if (delay > 0) {
+      const timer = setTimeout(() => panel?.notify(), delay);
+      return () => clearTimeout(timer);
+    }
     panel?.notify();
-  }, [api.filter, panel]);
+  }, [api.filter, panel, notifyDelayMs]);
 
   return panel;
 }

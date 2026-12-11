@@ -10,6 +10,11 @@ export interface FilterItemLayoutProps {
   minWidth?: number;
   /** FilterItem 的 API 对象；layout 挂载时注册到 panel，卸载时反注册 */
   api: FilterItemApi;
+  /**
+   * 值变化后通知 panel 的延迟毫秒：输入类控件传 SEARCH_ON_CHANGE_TEXT_DEBOUNCE，
+   * 使 panel 开启 searchOnChange 时值稳定后才触发查询；其余控件不传（即时通知）。
+   */
+  notifyDelayMs?: number;
   children?: ReactNode;
 }
 
@@ -20,7 +25,7 @@ export interface FilterItemLayoutProps {
  * 控件通过 children 注入；注册与反注册逻辑统一在这里完成。
  */
 export function YsFilterItemLayout(props: FilterItemLayoutProps) {
-  useFilterItem(props.api);
+  useFilterItem(props.api, props.notifyDelayMs);
 
   const minWidth = props.minWidth ?? 200;
 

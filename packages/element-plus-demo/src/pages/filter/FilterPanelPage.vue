@@ -14,6 +14,9 @@ const panelRef = ref<{ filter: { toString(): string; isEmpty(): boolean }; reset
 /** 最近一次查询时捕获的 FilterInfo（toString 展示用）；与 panel.filter 实时联动可分开演示 */
 const lastFilterString = ref<string>("");
 
+/** 控件变化是否立即查询：文本输入 500ms 去抖，其余控件立即查询 */
+const searchOnChange = ref(false);
+
 /**
  * 日期范围 disabledDate：禁用未来日期与 30 天前的日期，演示「只能选最近 30 天内」范围限制。
  * el-date-picker 的 disabled-date 接收 Date 返回 boolean（true=禁用）。
@@ -74,7 +77,10 @@ function loadTagOptions(): EnumOption[] {
     hint="演示 YsFilterPanel 聚合多个 FilterItem 输出 FilterInfo：本期实现文本（YsTextFilterItem，op 可声明）、日期（YsDateFilterItem，op 可声明）、日期范围（YsDateRangeFilterItem，op 内部固定 Between，支持 disabledDate 范围限制）、枚举（YsEnumFilterItem，支持 single/multiple 模式，多选时 2+ 项自动用 In，1 项用 Equals，optionsSource 直接传返回 Promise<{key,value}[]> 的函数）四种类型。多个非空 item 的 filter 经 panel 端 createAnd 聚合，全空时返回 emptyFilter()。"
     @back="$emit('back')"
   >
-    <ys-filter-panel ref="panelRef" @search="onSearch" @reset="onReset">
+    <div class="filter-panel-page__switch">
+      <el-checkbox v-model="searchOnChange">控件变化立即查询（searchOnChange）</el-checkbox>
+    </div>
+    <ys-filter-panel ref="panelRef" :search-on-change="searchOnChange" @search="onSearch" @reset="onReset">
       <ys-text-filter-item
         label="姓名（contains）"
         property-path="name"
@@ -136,6 +142,10 @@ function loadTagOptions(): EnumOption[] {
 </template>
 
 <style scoped>
+.filter-panel-page__switch {
+  margin-bottom: 8px;
+}
+
 .filter-panel-page__info {
   margin-top: 16px;
   padding: 12px 16px;

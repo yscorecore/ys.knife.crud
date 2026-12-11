@@ -56,6 +56,8 @@ const props = defineProps({
   loadQuickQueryFun: { type: Function as PropType<() => Promise<SavedQuery[]>>, required: false },
   saveQuickQueryFun: { type: Function as PropType<(queries: SavedQuery[]) => Promise<void | SavedQuery[]>>, required: false },
   singleLine: { type: Boolean, default: false },
+  /** 简单查询控件变化是否立即触发查询（文本输入去抖 500ms），默认 false（点「查询」才查） */
+  searchOnChange: { type: Boolean, default: false },
 });
 
 type PagedResult = Awaited<ReturnType<CoreTableProps["dataFun"]>>;
@@ -143,6 +145,7 @@ const filterPanelProps = computed(() => ({
   loadQuickQueryFun: props.loadQuickQueryFun,
   saveQuickQueryFun: props.saveQuickQueryFun,
   singleLine: props.singleLine,
+  searchOnChange: props.searchOnChange,
 }));
 
 function onSearch(filter: FilterInfo): void {

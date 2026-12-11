@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import type { ReactNode } from "react";
-import { Button } from "antd";
+import { Button, Checkbox } from "antd";
 import { Operator } from "@ys-knife-crud/core";
 import {
   YsFilterPanel,
@@ -84,6 +84,8 @@ export function FilterPanelPage({ onBack }: PageProps) {
   const panelRef = useRef<FilterPanelHandle | null>(null);
   const [submitted, setSubmitted] = useState("");
   const [live, setLive] = useState("");
+  /** 控件变化是否立即查询：文本输入 500ms 去抖，其余控件立即查询 */
+  const [searchOnChange, setSearchOnChange] = useState(false);
 
   const readFilter = (): void => {
     const filter = panelRef.current?.filter;
@@ -98,11 +100,20 @@ export function FilterPanelPage({ onBack }: PageProps) {
   return (
     <PageShell
       title="查询条件面板（YsFilterPanel）"
-      hint="演示多个 FilterItem 由 YsFilterPanel 自动注册并按 AND 聚合：文本（op 可声明）、枚举单选/多选（多选 2+ 项自动用 In）、日期范围（op 内部固定 Between，可限制可选日期）。点击「查询」时 onSearch 回传聚合后的 FilterInfo。"
+      hint="演示多个 FilterItem 由 YsFilterPanel 自动注册并按 AND 聚合：文本（op 可声明）、枚举单选/多选（多选 2+ 项自动用 In）、日期范围（op 内部固定 Between，可限制可选日期）。点击「查询」时 onSearch 回传聚合后的 FilterInfo；勾选「控件变化立即查询」后，控件变化即自动查询（文本输入 500ms 去抖）。"
       onBack={onBack}
     >
+      <div style={{ marginBottom: 8 }}>
+        <Checkbox
+          checked={searchOnChange}
+          onChange={(e) => setSearchOnChange(e.target.checked)}
+        >
+          控件变化立即查询（searchOnChange）
+        </Checkbox>
+      </div>
       <YsFilterPanel
         ref={panelRef}
+        searchOnChange={searchOnChange}
         onSearch={(filter) =>
           setSubmitted(filter.isEmpty() ? "(empty)" : filter.toString())
         }

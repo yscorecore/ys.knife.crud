@@ -85,6 +85,8 @@ export interface YsTablePageProps {
   loadQuickQueryFun?: () => Promise<SavedQuery[]>;
   saveQuickQueryFun?: (queries: SavedQuery[]) => Promise<void | SavedQuery[]>;
   singleLine?: boolean;
+  /** 简单查询控件变化是否立即触发查询（文本输入去抖 500ms），默认 false（点「查询」才查） */
+  searchOnChange?: boolean;
 
   /** 查询回调（替代 search 事件） */
   onSearch?: (filter: FilterInfo) => void;
@@ -190,6 +192,7 @@ export const YsTablePage = forwardRef<YsTablePageApi, YsTablePageProps>(
       loadQuickQueryFun,
       saveQuickQueryFun,
       singleLine = false,
+      searchOnChange = false,
     } = props;
 
     /** 当前查询条件：由 filterPanel 的 search/reset 驱动，随 dataFun 一起下发给 Table */
@@ -389,6 +392,7 @@ export const YsTablePage = forwardRef<YsTablePageApi, YsTablePageProps>(
             loadQuickQueryFun={loadQuickQueryFun}
             saveQuickQueryFun={saveQuickQueryFun}
             singleLine={singleLine}
+            searchOnChange={searchOnChange}
             onSearch={handleSearch}
             onReset={handleReset}
             onUpdateQuickQueries={props.onUpdateQuickQueries}
