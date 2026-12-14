@@ -156,31 +156,39 @@ export const YsTableActionMenuButton = forwardRef<
     }
   }
 
+  /** 是否提供卡片 / 列表插槽：都没有时整个「视图切换」分组（含其后的分隔线）都不渲染 */
+  const hasCard = table.slotNames.includes("card");
+  const hasList = table.slotNames.includes("list");
+  const hasOtherView = hasCard || hasList;
+
   const items: MenuProps["items"] = [
     { key: "refresh", label: (<><RefreshIcon />刷新</>) },
     { key: "export", label: (<><ExportIcon />导出 Excel</>) },
     { key: "config", label: (<><ConfigIcon />列设置</>) },
     { type: "divider" },
-    /* 没有任何其他视图（卡片 / 列表插槽）时，「表格视图」无从切换，入口一并隐藏 */
-    ...(table.slotNames.includes("card") || table.slotNames.includes("list")
-      ? [{
-          key: "view-table",
-          label: (<><CheckMark checked={table.viewMode === "table"} />表格视图</>),
-        }]
+    /* 视图切换分组：没有任何其他视图（卡片 / 列表插槽）时整组隐藏，
+       分隔线随组一起隐藏，避免留下两道相邻的杠 */
+    ...(hasOtherView
+      ? [
+          {
+            key: "view-table",
+            label: (<><CheckMark checked={table.viewMode === "table"} />表格视图</>),
+          },
+          ...(hasCard
+            ? [{
+                key: "view-card",
+                label: (<><CheckMark checked={table.viewMode === "card"} />卡片视图</>),
+              }]
+            : []),
+          ...(hasList
+            ? [{
+                key: "view-list",
+                label: (<><CheckMark checked={table.viewMode === "list"} />列表视图</>),
+              }]
+            : []),
+          { type: "divider" as const },
+        ]
       : []),
-    ...(table.slotNames.includes("card")
-      ? [{
-          key: "view-card",
-          label: (<><CheckMark checked={table.viewMode === "card"} />卡片视图</>),
-        }]
-      : []),
-    ...(table.slotNames.includes("list")
-      ? [{
-          key: "view-list",
-          label: (<><CheckMark checked={table.viewMode === "list"} />列表视图</>),
-        }]
-      : []),
-    { type: "divider" },
     {
       key: "toggle-checkbox",
       label: (<><CheckMark checked={table.selectable} />选择行</>),
