@@ -27,6 +27,7 @@ export * from "./filter/multiTextFilterItem";
 export * from "./filter/dateFilterItem";
 export * from "./filter/dateRangeFilterItem";
 export * from "./filter/enumFilterItem";
+export * from "./filter/boolFilterItem";
 export * from "./advancedFilter/advancedFilter";
 
 // ---------------- 代码式弹窗（modal） ----------------

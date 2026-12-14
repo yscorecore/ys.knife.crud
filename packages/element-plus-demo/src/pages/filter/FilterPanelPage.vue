@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref } from "vue";
 import { Operator } from "@ys-knife-crud/core";
-import { YsFilterPanel, YsTextFilterItem, YsDateFilterItem, YsDateRangeFilterItem, YsEnumFilterItem, type EnumOption } from "@ys-knife-crud/element-plus";
+import { YsFilterPanel, YsTextFilterItem, YsDateFilterItem, YsDateRangeFilterItem, YsEnumFilterItem, YsBoolFilterItem, type EnumOption } from "@ys-knife-crud/element-plus";
 import DemoPageLayout from "../shared/DemoPageLayout.vue";
 
 defineEmits<{
@@ -74,7 +74,7 @@ function loadTagOptions(): EnumOption[] {
 <template>
   <DemoPageLayout
     title="查询条件面板（FilterPanel + TextFilterItem）"
-    hint="演示 YsFilterPanel 聚合多个 FilterItem 输出 FilterInfo：本期实现文本（YsTextFilterItem，op 可声明）、日期（YsDateFilterItem，op 可声明）、日期范围（YsDateRangeFilterItem，op 内部固定 Between，支持 disabledDate 范围限制）、枚举（YsEnumFilterItem，支持 single/multiple 模式，多选时 2+ 项自动用 In，1 项用 Equals，optionsSource 直接传返回 Promise<{key,value}[]> 的函数）四种类型。多个非空 item 的 filter 经 panel 端 createAnd 聚合，全空时返回 emptyFilter()。"
+    hint="演示 YsFilterPanel 聚合多个 FilterItem 输出 FilterInfo：本期实现文本（YsTextFilterItem，op 可声明）、日期（YsDateFilterItem，op 可声明）、日期范围（YsDateRangeFilterItem，op 内部固定 Between，支持 disabledDate 范围限制）、枚举（YsEnumFilterItem，支持 single/multiple 模式，多选时 2+ 项自动用 In，1 项用 Equals，optionsSource 直接传返回 Promise<{key,value}[]> 的函数）、布尔（YsBoolFilterItem，trueLabel/falseLabel 自定义两个文案，内部转成 EnumOption）五种类型。多个非空 item 的 filter 经 panel 端 createAnd 聚合，全空时返回 emptyFilter()。"
     @back="$emit('back')"
   >
     <div class="filter-panel-page__switch">
@@ -126,6 +126,12 @@ function loadTagOptions(): EnumOption[] {
         :options-source="loadTagOptions()"
         placeholder="选择标签（可多选）"
         multiple
+      />
+      <ys-bool-filter-item
+        label="是否启用"
+        property-path="enabled"
+        true-label="启用"
+        false-label="禁用"
       />
     </ys-filter-panel>
 

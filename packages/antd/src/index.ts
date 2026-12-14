@@ -17,6 +17,7 @@ import { YsMultiTextFilterItem } from "./filter/multiTextFilterItem";
 import { YsDateFilterItem } from "./filter/dateFilterItem";
 import { YsDateRangeFilterItem } from "./filter/dateRangeFilterItem";
 import { YsEnumFilterItem } from "./filter/enumFilterItem";
+import { YsBoolFilterItem } from "./filter/boolFilterItem";
 import { YsFilterItemLayout } from "./filter/filterItemLayout";
 import { YsAdvancedFilterPanel } from "./advancedFilter/advancedFilterPanel";
 import { YsAdvancedValueEditor } from "./advancedFilter/advancedValueEditor";
@@ -39,6 +40,7 @@ export {
   YsDateFilterItem,
   YsDateRangeFilterItem,
   YsEnumFilterItem,
+  YsBoolFilterItem,
   YsFilterItemLayout,
   YsAdvancedFilterPanel,
   YsAdvancedValueEditor,
@@ -67,6 +69,7 @@ export type { MultiTextFilterItemProps } from "./filter/multiTextFilterItem";
 export type { DateFilterItemProps } from "./filter/dateFilterItem";
 export type { DateRangeFilterItemProps } from "./filter/dateRangeFilterItem";
 export type { EnumFilterItemProps } from "./filter/enumFilterItem";
+export type { BoolFilterItemProps } from "./filter/boolFilterItem";
 export type { FilterItemLayoutProps } from "./filter/filterItemLayout";
 export type {
   AdvancedFilterPanelProps,

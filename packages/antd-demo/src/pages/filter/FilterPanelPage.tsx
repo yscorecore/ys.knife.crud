@@ -6,6 +6,7 @@ import {
   YsFilterPanel,
   YsTextFilterItem,
   YsEnumFilterItem,
+  YsBoolFilterItem,
   YsDateRangeFilterItem,
   fromOptions,
 } from "@ys-knife-crud/antd";
@@ -100,7 +101,7 @@ export function FilterPanelPage({ onBack }: PageProps) {
   return (
     <PageShell
       title="查询条件面板（YsFilterPanel）"
-      hint="演示多个 FilterItem 由 YsFilterPanel 自动注册并按 AND 聚合：文本（op 可声明）、枚举单选/多选（多选 2+ 项自动用 In）、日期范围（op 内部固定 Between，可限制可选日期）。点击「查询」时 onSearch 回传聚合后的 FilterInfo；勾选「控件变化立即查询」后，控件变化即自动查询（文本输入 500ms 去抖）。"
+      hint="演示多个 FilterItem 由 YsFilterPanel 自动注册并按 AND 聚合：文本（op 可声明）、枚举单选/多选（多选 2+ 项自动用 In）、布尔（trueLabel/falseLabel 自定义文案）、日期范围（op 内部固定 Between，可限制可选日期）。点击「查询」时 onSearch 回传聚合后的 FilterInfo；勾选「控件变化立即查询」后，控件变化即自动查询（文本输入 500ms 去抖）。"
       onBack={onBack}
     >
       <div style={{ marginBottom: 8 }}>
@@ -148,6 +149,12 @@ export function FilterPanelPage({ onBack }: PageProps) {
           optionsSource={tagSource}
           placeholder="选择标签（可多选）"
           multiple
+        />
+        <YsBoolFilterItem
+          label="是否启用"
+          propertyPath="enabled"
+          trueLabel="启用"
+          falseLabel="禁用"
         />
         <YsDateRangeFilterItem
           label="创建时间（between）"

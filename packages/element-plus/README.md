@@ -253,7 +253,36 @@ You normally don't need this — `actions` receive the `TableApi` automatically,
 
 ### Other components
 
-The package also exports the individual building blocks for when you need finer control than `YsTablePage`: `YsTable`, `YsFilterPanel` (+ `YsTextFilterItem` / `YsMultiTextFilterItem` / `YsDateFilterItem` / `YsDateRangeFilterItem` / `YsEnumFilterItem` / `YsFilterItemLayout`), `YsRootFilterPanel`, `YsCommandBar`, `YsTableActionMenuButton`, `YsMainPanel`, and the advanced-filter trio (`YsAdvancedFilterPanel` / `YsAdvancedValueEditor` / `YsAdvancedConditionGroup`). `YsTablePage` is the recommended starting point; drop down to the primitives only when its fixed layout doesn't fit.
+The package also exports the individual building blocks for when you need finer control than `YsTablePage`: `YsTable`, `YsFilterPanel` (+ `YsTextFilterItem` / `YsMultiTextFilterItem` / `YsDateFilterItem` / `YsDateRangeFilterItem` / `YsEnumFilterItem` / `YsBoolFilterItem` / `YsFilterItemLayout`), `YsRootFilterPanel`, `YsCommandBar`, `YsTableActionMenuButton`, `YsMainPanel`, and the advanced-filter trio (`YsAdvancedFilterPanel` / `YsAdvancedValueEditor` / `YsAdvancedConditionGroup`). `YsTablePage` is the recommended starting point; drop down to the primitives only when its fixed layout doesn't fit.
+
+#### `YsBoolFilterItem` — boolean field with custom labels
+
+Boolean is treated as a fixed two-option enum: the two labels are converted through `fromBool(trueLabel, falseLabel)` into `EnumOption[]` (`[{ label: trueLabel, value: true }, { label: falseLabel, value: false }]`) and rendered by a single `el-select`, so you don't hand-build the options array:
+
+```vue
+<YsFilterPanel @search="onSearch">
+  <YsBoolFilterItem
+    label="是否启用"
+    property-path="enabled"
+    true-label="启用"
+    false-label="禁用"
+  />
+</YsFilterPanel>
+<!-- 选中「启用」→ enabled equals true；清空 → 该条件不参与查询 -->
+```
+
+| Prop | Type | Default | Description |
+| --- | --- | --- | --- |
+| `label` | `string` | — | Label rendered above the control. |
+| `propertyPath` | `string` | — | Field path (`FilterInfo.left`). |
+| `op` | `Operator` | `Operator.Equals` | Operator used when a value is selected. |
+| `defaultValue` | `boolean \| null` | `null` | Initial value; `false` is a valid selection (default「否」), `null` means unselected. |
+| `trueLabel` | `string` | `"是"` | Text shown for `true`. |
+| `falseLabel` | `string` | `"否"` | Text shown for `false`. |
+| `placeholder` | `string` | — | Placeholder text. |
+| `clearable` | `boolean` | `true` | Whether the selection can be cleared. |
+
+`false` is never treated as empty: only `null` / cleared produces no condition. As a selection control it takes effect immediately (no debounce).
 
 #### `YsMultiTextFilterItem` — one input, several fields (OR)
 
