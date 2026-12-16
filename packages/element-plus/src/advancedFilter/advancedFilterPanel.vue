@@ -78,7 +78,7 @@ const emit = defineEmits<{
 }>();
 
 const advApi = useAdvancedFilter(props);
-const { rootGroup, fieldTypeOf, filter: filterInfo, reset } = advApi;
+const { rootGroup, fieldTypeOf, filter: filterInfo, reset, restoreGroup } = advApi;
 
 /* ---- enum 选项按需加载：字段被选中且类型为 enum 时加载对应数据源一次 ---- */
 const optionsMap = ref<Record<string, EnumOption[]>>({});
@@ -216,7 +216,8 @@ function confirmSaveQuery(): void {
 
 /** 仅回显条件表达式；日期在显式查询时计算。 */
 function restoreSavedQuery(sq: SavedQuery): void {
-  rootGroup.value = JSON.parse(JSON.stringify(sq.group)) as AdvancedConditionGroup;
+  // 交给 restoreGroup：深拷贝 + 重排节点 ID，避免与当前实例的 seq 相撞
+  restoreGroup(sq.group);
 }
 
 /** 快速查询：回显并按点击时的日期执行查询。 */

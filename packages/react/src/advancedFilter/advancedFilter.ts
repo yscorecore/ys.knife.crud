@@ -83,26 +83,57 @@ function updateGroup(
   return changed ? { ...root, children } : root;
 }
 
-/** 更新某个 leaf 节点（不可变，未命中返回原树） */
+/** 更新某个 leaf 节点（不可变，未命中返回原树；命中第一个后不再匹配其它分支） */
 function updateLeaf(
   root: AdvancedConditionGroup,
   leafId: string,
   updater: (leaf: AdvancedCondition) => AdvancedCondition,
 ): AdvancedConditionGroup {
-  let changed = false;
-  const children = root.children.map((child) => {
-    if (coreIsConditionGroup(child)) {
-      const next = updateLeaf(child, leafId, updater);
-      if (next !== child) changed = true;
-      return next;
-    }
-    if (child.id === leafId) {
-      changed = true;
-      return updater(child);
-    }
-    return child;
-  });
-  return changed ? { ...root, children } : root;
+  let done = false;
+  function walk(node: AdvancedConditionGroup): AdvancedConditionGroup {
+    let changed = false;
+    const children = node.children.map((child) => {
+      // ID 理论上全局唯一；若历史数据里仍有重复，只更新第一个命中项，
+      // 避免「改一行连带改掉另一行」
+      if (done) return child;
+      if (coreIsConditionGroup(child)) {
+        const next = walk(child);
+        if (next !== child) changed = true;
+        return next;
+      }
+      if (child.id === leafId) {
+        done = true;
+        changed = true;
+        return updater(child);
+      }
+      return child;
+    });
+    return changed ? { ...node, children } : node;
+  }
+  return walk(root);
+}
+
+/**
+ * 递归重排 group 及其后代 ID：恢复已存查询时使用。
+ *
+ * 快照里的 ID 由保存时那一次挂载的自增序号生成，与当前实例的 seq 无关；
+ * 若原样沿用，之后 newLeaf/newGroup 生成的 ID 会与恢复出来的旧 ID 相撞，
+ * 导致 updateLeaf 命中多行、React key 重复（表现为「改一行影响另一行」）。
+ * 因此恢复时一律重新生成 ID，根节点保留 "root"。
+ */
+function remapGroup(
+  group: AdvancedConditionGroup,
+  nextId: (prefix: "leaf" | "grp") => string,
+): AdvancedConditionGroup {
+  return {
+    ...group,
+    id: nextId("grp"),
+    children: group.children.map((child) =>
+      coreIsConditionGroup(child)
+        ? remapGroup(child, nextId)
+        : { ...child, id: nextId("leaf") },
+    ),
+  };
 }
 
 /** 删除节点（不可变） */
@@ -372,9 +403,22 @@ export function useAdvancedFilter(props: AdvancedFilterProps): UseAdvancedFilter
     setRootGroup(group);
   }, [props.columns]);
 
-  /** 整体替换条件树：深拷贝后 setState，避免调用方持有/修改原对象污染内部 state */
+  /**
+   * 整体替换条件树（深拷贝后 setState），供恢复已存查询等场景使用。
+   * 深拷贝后重排全部节点 ID（根保留 "root" 并推进 seq），避免恢复出来的旧 ID
+   * 与之后新增节点的 ID 相撞；快照内部本身重复的 ID 也一并被修复。
+   */
   const restoreGroup = useCallback((group: AdvancedConditionGroup): void => {
-    setRootGroup(JSON.parse(JSON.stringify(group)) as AdvancedConditionGroup);
+    const clone = JSON.parse(JSON.stringify(group)) as AdvancedConditionGroup;
+    setRootGroup({
+      ...clone,
+      id: "root",
+      children: clone.children.map((child) =>
+        coreIsConditionGroup(child)
+          ? remapGroup(child, nextId)
+          : { ...child, id: nextId("leaf") },
+      ),
+    });
   }, []);
 
   return {

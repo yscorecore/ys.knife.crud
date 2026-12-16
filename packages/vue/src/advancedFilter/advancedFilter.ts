@@ -367,6 +367,42 @@ export function useAdvancedFilter(props: AdvancedFilterProps) {
     rootGroup.value.id = "root";
   }
 
+  /**
+   * 递归重排 group 及其后代 ID：恢复已存查询时使用。
+   *
+   * 快照里的 ID 由保存时那一次挂载的自增序号生成，与当前实例的 seq 无关；
+   * 若原样沿用，之后 newLeaf/newGroup 生成的 ID 会与恢复出来的旧 ID 相撞，
+   * 导致按 ID 修改节点时命中多行（表现为「改一行影响另一行」）。
+   * 因此恢复时一律重新生成 ID，根节点保留 "root"。
+   */
+  function remapGroup(group: AdvancedConditionGroup): AdvancedConditionGroup {
+    return {
+      ...group,
+      id: nextId("grp"),
+      children: group.children.map((child) =>
+        isConditionGroup(child)
+          ? remapGroup(child)
+          : { ...child, id: nextId("leaf") },
+      ),
+    };
+  }
+
+  /**
+   * 整体替换条件树（深拷贝后落盘），供恢复已存查询等场景使用。
+   * 深拷贝后重排全部节点 ID（根保留 "root" 并推进 seq），避免恢复出来的旧 ID
+   * 与之后新增节点的 ID 相撞；快照内部本身重复的 ID 也一并被修复。
+   */
+  function restoreGroup(group: AdvancedConditionGroup): void {
+    const clone = JSON.parse(JSON.stringify(group)) as AdvancedConditionGroup;
+    rootGroup.value = {
+      ...clone,
+      id: "root",
+      children: clone.children.map((child) =>
+        isConditionGroup(child) ? remapGroup(child) : { ...child, id: nextId("leaf") },
+      ),
+    };
+  }
+
   return {
     rootGroup,
     queryableColumns,
@@ -382,6 +418,7 @@ export function useAdvancedFilter(props: AdvancedFilterProps) {
     isConditionGroup,
     filter: filterInfo,
     buildFilter,
+    restoreGroup,
     reset,
   };
 }
