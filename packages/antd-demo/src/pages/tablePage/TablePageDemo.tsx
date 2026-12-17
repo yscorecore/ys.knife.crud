@@ -154,10 +154,7 @@ export function TablePageDemo({ onBack }: PageProps) {
             // 传了 filterExtra 就不再渲染默认的齿轮按钮，这里手动用 onTableApiChange
             // 抛出的 table 渲染一个，演示「不读 ref、不依赖 onDataLoaded 时机」的写法。
             table ? (
-              <YsTableActionMenuButton
-                table={table}
-                onOpenSortDialog={() => pageRef.current?.openSortDialog()}
-              />
+              <YsTableActionMenuButton table={table} page={pageRef.current ?? undefined} />
             ) : null
           }
           commandBar={

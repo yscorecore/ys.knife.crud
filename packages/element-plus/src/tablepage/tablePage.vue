@@ -175,6 +175,9 @@ function openSortDialog(): void {
   sortDialogRef.value?.open(sortConfig.value ?? [], sortCandidates());
 }
 
+/** 传给操作菜单的页面能力对象：菜单直接引用页面实例，避免为每个页面级入口单独传回调 */
+const pageApi = { openSortDialog };
+
 /** 保存排序设置：持久化（如有）→ 生效 → 回第 1 页重查 */
 async function onSortSave(items: SortItemConfig[]): Promise<void> {
   const next: SortConfig = items
@@ -292,7 +295,7 @@ defineExpose({
         <YsTableActionMenuButton
           v-if="!$slots['filter-extra'] && tableRef"
           :table="tableRef"
-          :open-sort-dialog="props.showSortSetting ? openSortDialog : undefined"
+          :page="props.showSortSetting ? pageApi : undefined"
         />
       </div>
     </div>

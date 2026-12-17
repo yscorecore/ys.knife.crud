@@ -309,6 +309,9 @@ export const YsTablePage = forwardRef<YsTablePageApi, YsTablePageProps>(
       setSortDialogVisible(true);
     }, [currentTable]);
 
+    /** 传给操作菜单的页面能力对象：菜单直接引用页面实例，避免为每个页面级入口单独传回调 */
+    const pageSurface = useMemo(() => ({ openSortDialog }), [openSortDialog]);
+
     /** 保存排序设置：持久化（如有）→ 生效 → 回第 1 页重查 */
     const handleSortSave = useCallback((): void => {
       const next: SortConfig = sortDraft
@@ -518,7 +521,7 @@ export const YsTablePage = forwardRef<YsTablePageApi, YsTablePageProps>(
                 ? (
                   <YsTableActionMenuButton
                     table={table}
-                    onOpenSortDialog={showSortSetting ? openSortDialog : undefined}
+                    page={showSortSetting ? pageSurface : undefined}
                   />
                 )
                 : null

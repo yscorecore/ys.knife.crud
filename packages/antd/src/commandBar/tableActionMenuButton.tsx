@@ -16,8 +16,9 @@ import "./tableActionMenuButton.css";
 export interface YsTableActionMenuButtonProps {
   /** 当前表格实例（必填）：所有命令都经它调用 */
   table: TableApi;
-  /** 打开「排序设置」的回调；不传时不渲染该菜单项（如单独使用 YsTable、无页面级排序能力） */
-  onOpenSortDialog?: () => void;
+  /** 所属页面实例（YsTablePage）：页面级能力（如打开「排序设置」）直接调它的方法；
+   *  不传时（如单独使用 YsTable）不渲染这些页面级菜单项 */
+  page?: { openSortDialog?: () => void };
   /** 自定义触发按钮（对应 Vue 的 #trigger 插槽）；缺省使用内置图标按钮 */
   trigger?: ReactNode;
   /** 追加到默认触发按钮上的类名 */
@@ -143,7 +144,7 @@ export const YsTableActionMenuButton = forwardRef<
   HTMLButtonElement,
   YsTableActionMenuButtonProps
 >(function YsTableActionMenuButton(
-  { table, onOpenSortDialog, trigger, className },
+  { table, page, trigger, className },
   ref,
 ) {
   /** 菜单打开时强制重算一次，保证 ✓ 标记读到的都是 table 当前状态 */
@@ -158,7 +159,7 @@ export const YsTableActionMenuButton = forwardRef<
         table.openConfigDialog();
         break;
       case "sort":
-        onOpenSortDialog?.();
+        page?.openSortDialog?.();
         break;
       case "export":
         table.openExportDialog();
@@ -193,8 +194,8 @@ export const YsTableActionMenuButton = forwardRef<
     { key: "refresh", label: (<><RefreshIcon />刷新</>) },
     { key: "export", label: (<><ExportIcon />导出 Excel</>) },
     { key: "config", label: (<><ConfigIcon />列设置</>) },
-    /* 排序设置：紧跟在列设置之后，仅在外部提供打开回调时出现 */
-    ...(onOpenSortDialog
+    /* 排序设置：紧跟在列设置之后；仅在所属页面提供该能力时出现 */
+    ...(page?.openSortDialog
       ? [{ key: "sort", label: (<><SortIcon />排序设置</>) }]
       : []),
     { type: "divider" },

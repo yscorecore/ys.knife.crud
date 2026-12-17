@@ -15,8 +15,9 @@ import type { TableApi } from "@ys-knife-crud/core";
 const props = defineProps<{
   /** 当前表格实例（TableApi，必填）：所有命令都经它调用 */
   table: TableApi;
-  /** 打开「排序设置」的回调；不传时不渲染该菜单项（如 YsTable 单独使用、无页面级排序能力） */
-  openSortDialog?: () => void;
+  /** 所属页面实例（YsTablePage）：页面级能力（如打开「排序设置」）直接调它的方法；
+   *  不传时（如单独使用 YsTable）不渲染这些页面级菜单项 */
+  page?: { openSortDialog?: () => void };
 }>();
 
 /** 是否存在其他视图（卡片 / 列表）：都没有时「表格视图」无从切换，入口一并隐藏 */
@@ -37,7 +38,7 @@ function onCommand(command: string): void {
       props.table.openConfigDialog();
       break;
     case "sort":
-      props.openSortDialog?.();
+      props.page?.openSortDialog?.();
       break;
     case "export":
       props.table.openExportDialog();
@@ -115,8 +116,8 @@ function onCommand(command: string): void {
           </svg>
           列设置
         </el-dropdown-item>
-        <!-- 排序设置：仅在外部提供打开回调时显示（紧跟在列设置之后） -->
-        <el-dropdown-item v-if="openSortDialog" command="sort">
+        <!-- 排序设置：紧跟在列设置之后；仅在所属页面提供该能力时显示 -->
+        <el-dropdown-item v-if="page?.openSortDialog" command="sort">
           <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor"
             stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
             class="yk-table-action-menu-button__icon">
