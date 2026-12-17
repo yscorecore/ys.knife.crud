@@ -10,7 +10,7 @@ import {
   useState,
 } from "react";
 import type { Key, MouseEvent as ReactMouseEvent, ReactNode } from "react";
-import { Empty, Pagination, Table } from "antd";
+import { Empty, Pagination, Table, Tooltip } from "antd";
 import type { ColumnType } from "antd/es/table";
 import type {
   Action,
@@ -697,7 +697,19 @@ export const YsTable = forwardRef<TableApi, YsTableProps>(function YsTable(props
       dataIndex: col.propertyPath.includes(".")
         ? col.propertyPath.split(".")
         : col.propertyPath,
-      title: formatColumnHeader(col),
+      // 列头：description 有值时在标题后渲染问号图标，hover 显示说明
+      title: col.description?.trim() ? (
+        <span className="yk-table__col-title">
+          {formatColumnHeader(col)}
+          <Tooltip title={col.description}>
+            <span className="yk-table__col-help" aria-label={col.description}>
+              ?
+            </span>
+          </Tooltip>
+        </span>
+      ) : (
+        formatColumnHeader(col)
+      ),
       width,
       ellipsis: true,
       render: col.render || col.formatter

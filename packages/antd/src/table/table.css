@@ -49,6 +49,30 @@
   background: rgba(22, 119, 255, 0.45);
 }
 
+/* ---------------- 列头问号提示 ---------------- */
+/* 列声明了 description 时，列头标题后跟一个问号小图标，hover 显示说明文本 */
+.yk-table__col-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.yk-table__col-help {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 13px;
+  height: 13px;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  font-size: 9px;
+  line-height: 1;
+  cursor: help;
+  opacity: 0.65;
+}
+.yk-table__col-help:hover {
+  opacity: 1;
+}
+
 /* ---------------- 加载遮罩 ---------------- */
 .yk-table__loading-mask {
   position: absolute;

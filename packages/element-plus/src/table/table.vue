@@ -645,6 +645,15 @@ const tableApi: TableApi = {
             :label="formatColumnHeader(col)" :align="col.align ?? undefined" header-align="center"
             :width="col.width" :min-width="col.width ? undefined : DEFAULT_COLUMN_WIDTH"
             :resizable="currentColumnResizable" show-overflow-tooltip>
+            <!-- 列头：description 有值时在标题后渲染问号图标，hover 显示说明 -->
+            <template #header>
+              <span class="yk-table__col-title">
+                {{ formatColumnHeader(col) }}
+                <el-tooltip v-if="col.description?.trim()" :content="col.description" placement="top">
+                  <span class="yk-table__col-help" :aria-label="col.description">?</span>
+                </el-tooltip>
+              </span>
+            </template>
             <template v-if="col.render || col.formatter || col.propertyPath.includes('.')" #default="{ row }">
               <component :is="() => cellContent(col, row)" />
             </template>
@@ -779,6 +788,30 @@ const tableApi: TableApi = {
    保留 el-table 的 overflow:visible，避免遮罩/阴影被裁切。 */
 .yk-table__table-wrap--sticky-header :deep(.el-table) {
   overflow: visible;
+}
+
+/* ---------------- 列头问号提示 ---------------- */
+/* 列声明了 description 时，列头标题后跟一个问号小图标，hover 显示说明文本 */
+.yk-table__col-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.yk-table__col-help {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 13px;
+  height: 13px;
+  border: 1px solid currentColor;
+  border-radius: 50%;
+  font-size: 9px;
+  line-height: 1;
+  cursor: help;
+  opacity: 0.65;
+}
+.yk-table__col-help:hover {
+  opacity: 1;
 }
 
 .yk-table__loading-mask {
