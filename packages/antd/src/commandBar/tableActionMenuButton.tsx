@@ -16,6 +16,8 @@ import "./tableActionMenuButton.css";
 export interface YsTableActionMenuButtonProps {
   /** 当前表格实例（必填）：所有命令都经它调用 */
   table: TableApi;
+  /** 打开「排序设置」的回调；不传时不渲染该菜单项（如单独使用 YsTable、无页面级排序能力） */
+  onOpenSortDialog?: () => void;
   /** 自定义触发按钮（对应 Vue 的 #trigger 插槽）；缺省使用内置图标按钮 */
   trigger?: ReactNode;
   /** 追加到默认触发按钮上的类名 */
@@ -106,6 +108,29 @@ function ConfigIcon() {
   );
 }
 
+function SortIcon() {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      width="14"
+      height="14"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className="yk-table-action-menu-button__icon"
+      aria-hidden="true"
+    >
+      <line x1="4" y1="6" x2="16" y2="6" />
+      <line x1="4" y1="12" x2="13" y2="12" />
+      <line x1="4" y1="18" x2="10" y2="18" />
+      <polyline points="17 12 20 15 23 12" />
+      <line x1="20" y1="4" x2="20" y2="15" />
+    </svg>
+  );
+}
+
 function CheckMark({ checked }: { checked: boolean }) {
   return (
     <span className="yk-table-action-menu-button__check">
@@ -118,7 +143,7 @@ export const YsTableActionMenuButton = forwardRef<
   HTMLButtonElement,
   YsTableActionMenuButtonProps
 >(function YsTableActionMenuButton(
-  { table, trigger, className },
+  { table, onOpenSortDialog, trigger, className },
   ref,
 ) {
   /** 菜单打开时强制重算一次，保证 ✓ 标记读到的都是 table 当前状态 */
@@ -131,6 +156,9 @@ export const YsTableActionMenuButton = forwardRef<
         break;
       case "config":
         table.openConfigDialog();
+        break;
+      case "sort":
+        onOpenSortDialog?.();
         break;
       case "export":
         table.openExportDialog();
@@ -165,6 +193,10 @@ export const YsTableActionMenuButton = forwardRef<
     { key: "refresh", label: (<><RefreshIcon />刷新</>) },
     { key: "export", label: (<><ExportIcon />导出 Excel</>) },
     { key: "config", label: (<><ConfigIcon />列设置</>) },
+    /* 排序设置：紧跟在列设置之后，仅在外部提供打开回调时出现 */
+    ...(onOpenSortDialog
+      ? [{ key: "sort", label: (<><SortIcon />排序设置</>) }]
+      : []),
     { type: "divider" },
     /* 视图切换分组：没有任何其他视图（卡片 / 列表插槽）时整组隐藏，
        分隔线随组一起隐藏，避免留下两道相邻的杠 */

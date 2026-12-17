@@ -16,6 +16,7 @@ import YsAdvancedFilterPanel from "./advancedFilter/advancedFilterPanel.vue";
 import YsAdvancedValueEditor from "./advancedFilter/advancedValueEditor.vue";
 import YsAdvancedConditionGroup from "./advancedFilter/advancedConditionGroup.vue";
 import YsTablePage from "./tablepage/tablePage.vue";
+import YsSortConfigDialog from "./tablepage/sortConfigDialog.vue";
 import YsImportExcel from "./importExcel/importExcel.vue";
 import YsInfiniteList from "./table/infiniteList.vue";
 import { openModal, setDefaultModalAppContext } from "./modal/openModal";
@@ -29,6 +30,7 @@ export {
   YsFilterPanel,
   YsRootFilterPanel,
   YsTablePage,
+  YsSortConfigDialog,
   YsImportExcel,
   YsInfiniteList,
   YsTextFilterItem,
@@ -82,6 +84,7 @@ export type YsAdvancedFilterPanelProps = InstanceType<typeof YsAdvancedFilterPan
 export type YsAdvancedValueEditorProps = InstanceType<typeof YsAdvancedValueEditor>["$props"];
 export type YsAdvancedConditionGroupProps = InstanceType<typeof YsAdvancedConditionGroup>["$props"];
 export type YsTablePageProps = InstanceType<typeof YsTablePage>["$props"];
+export type YsSortConfigDialogProps = InstanceType<typeof YsSortConfigDialog>["$props"];
 export type YsImportExcelProps = InstanceType<typeof YsImportExcel>["$props"];
 export type YsInfiniteListProps = InstanceType<typeof YsInfiniteList>["$props"];
 
@@ -116,6 +119,7 @@ const YsCrudElementPlus: Plugin = {
     app.component("YsAdvancedValueEditor", YsAdvancedValueEditor);
     app.component("YsAdvancedConditionGroup", YsAdvancedConditionGroup);
     app.component("YsTablePage", YsTablePage);
+    app.component("YsSortConfigDialog", YsSortConfigDialog);
     app.component("YsImportExcel", YsImportExcel);
     app.component("YsInfiniteList", YsInfiniteList);
   },

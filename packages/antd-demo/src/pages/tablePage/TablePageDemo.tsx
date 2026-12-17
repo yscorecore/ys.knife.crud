@@ -1,7 +1,8 @@
 import { useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { Button } from "antd";
-import { Operator, type LoadDataFunc, type TableApi } from "@ys-knife-crud/core";
+import { Operator, getValueByPath, loadLocalStorageSortConfig, saveLocalStorageSortConfig } from "@ys-knife-crud/core";
+import type { LoadDataFunc, OrderByInfo, TableApi } from "@ys-knife-crud/core";
 import {
   YsTableActionMenuButton,
   YsTablePage,
@@ -39,16 +40,57 @@ function extractContains(text: string): string {
 }
 
 /**
+ * 按 orderByObj 排序（真实项目把 orderBy 透传后端，不在前端排）。
+ * OrderByInfo.toString() 形如 `age.desc(),name.asc()`，这里解析后逐个字段比较。
+ */
+function applyOrderBy<T>(rows: T[], orderBy?: OrderByInfo): T[] {
+  const text = orderBy?.toString().trim();
+  if (!text) return rows;
+  const specs = text
+    .split(",")
+    .map((segment) => {
+      const matched = /^(.+)\.(asc|desc)\(\)$/.exec(segment.trim());
+      return matched ? { path: matched[1]!, desc: matched[2] === "desc" } : null;
+    })
+    .filter((spec): spec is { path: string; desc: boolean } => spec !== null);
+  if (specs.length === 0) return rows;
+  return [...rows].sort((a, b) => {
+    for (const spec of specs) {
+      const av = getValueByPath(a as Record<string, unknown>, spec.path) as
+        | number
+        | string
+        | null
+        | undefined;
+      const bv = getValueByPath(b as Record<string, unknown>, spec.path) as
+        | number
+        | string
+        | null
+        | undefined;
+      if (av === bv) continue;
+      if (av === null || av === undefined) return -1;
+      if (bv === null || bv === undefined) return 1;
+      const result = av < bv ? -1 : 1;
+      return spec.desc ? -result : result;
+    }
+    return 0;
+  });
+}
+
+/** 用户自定义排序持久化（独立 localStorage key） */
+const loadSortConfigFun = loadLocalStorageSortConfig("yk-crud-demo-antd-table-page-sort");
+const saveSortConfigFun = saveLocalStorageSortConfig("yk-crud-demo-antd-table-page-sort");
+
+/**
  * 增强签名 dataFun：(req, signal) => Promise<PagedList>，当前查询条件在 req.filterObj。
  * YsTablePage 自动把 filterPanel 的查询条件注入 filterObj，搜索/重置时回到第 1 页重载。
- * 这里按 name contains 过滤 manyRows，并用 delayedPagedData 模拟网络延迟。
+ * 这里按 name contains 过滤 manyRows，并按 orderByObj 排序，用 delayedPagedData 模拟网络延迟。
  */
 const dataFun: LoadDataFunc = (req, signal) => {
   const filter = req.filterObj;
   const rows = !filter || filter.isEmpty()
     ? manyRows
     : manyRows.filter((row) => row.name.includes(extractContains(filter.toString())));
-  return delayedPagedData(rows, 300, true)(req, signal);
+  return delayedPagedData(applyOrderBy(rows, req.orderByObj), 300, true)(req, signal);
 };
 
 function PageShell(props: {
@@ -96,6 +138,8 @@ export function TablePageDemo({ onBack }: PageProps) {
           dataFun={dataFun}
           pageSize={10}
           showCheckbox
+          loadSortConfigFun={loadSortConfigFun}
+          saveSortConfigFun={saveSortConfigFun}
           onTableApiChange={setTable}
           onSearch={(filter) =>
             setSubmitted(filter.isEmpty() ? "(empty)" : filter.toString())
@@ -109,7 +153,12 @@ export function TablePageDemo({ onBack }: PageProps) {
           filterExtra={
             // 传了 filterExtra 就不再渲染默认的齿轮按钮，这里手动用 onTableApiChange
             // 抛出的 table 渲染一个，演示「不读 ref、不依赖 onDataLoaded 时机」的写法。
-            table ? <YsTableActionMenuButton table={table} /> : null
+            table ? (
+              <YsTableActionMenuButton
+                table={table}
+                onOpenSortDialog={() => pageRef.current?.openSortDialog()}
+              />
+            ) : null
           }
           commandBar={
             <Button size="small" onClick={() => pageRef.current?.refresh()}>

@@ -1,0 +1,41 @@
+.yk-sort-config__hint {
+  margin: 0 0 12px;
+  color: rgba(0, 0, 0, 0.45);
+  font-size: 12px;
+}
+
+.yk-sort-config__row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 0;
+  border-bottom: 1px solid #f0f0f0;
+}
+
+.yk-sort-config__priority {
+  flex: 0 0 auto;
+  width: 18px;
+  color: rgba(0, 0, 0, 0.45);
+  font-size: 12px;
+  text-align: center;
+}
+
+.yk-sort-config__field {
+  flex: 1;
+  min-width: 0;
+}
+
+.yk-sort-config__direction {
+  width: 96px;
+}
+
+.yk-sort-config__empty {
+  padding: 16px 0;
+  color: rgba(0, 0, 0, 0.45);
+  font-size: 12px;
+  text-align: center;
+}
+
+.yk-sort-config__add {
+  margin-top: 12px;
+}

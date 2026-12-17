@@ -6,6 +6,7 @@
 
 import { YsTable } from "./table/table";
 import { YsTablePage } from "./tablepage/tablePage";
+import { YsSortConfigDialog } from "./tablepage/sortConfigDialog";
 import { YsInfiniteList } from "./table/infiniteList";
 import { YsCommandBar } from "./commandBar/commandBar";
 import { YsTableActionMenuButton } from "./commandBar/tableActionMenuButton";
@@ -29,6 +30,7 @@ import { openDialog } from "./modal/openDialog";
 export {
   YsTable,
   YsTablePage,
+  YsSortConfigDialog,
   YsInfiniteList,
   YsCommandBar,
   YsTableActionMenuButton,
@@ -54,6 +56,7 @@ export {
 // ---------------- 组件 props / 暴露 API 类型 ----------------
 export type { YsTableProps, YsSelectionBarContext } from "./table/table";
 export type { YsTablePageProps, YsTablePageApi } from "./tablepage/tablePage";
+export type { YsSortConfigDialogProps, SortCandidate } from "./tablepage/sortConfigDialog";
 export type { YsInfiniteListProps, YsInfiniteListApi } from "./table/infiniteList";
 export type { YsCommandBarProps } from "./commandBar/commandBar";
 export type { YsTableActionMenuButtonProps } from "./commandBar/tableActionMenuButton";

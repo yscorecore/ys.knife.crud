@@ -52,6 +52,9 @@ export * from "./action";
 // customConfig.ts 混合导出（constConfig/emptyConfig/mergeConfigs/localStorage 助手是值，
 // CustomColumnConfig/CustomConfig/loadCustomConfigFunc/saveCustomConfigFunc 是类型）→ 用 export *
 export * from "./customConfig";
+// sort.ts 混合导出（buildOrderByInfo/constSortConfig/localStorage 助手是值，
+// SortItemConfig/SortConfig/loadSortConfigFunc/saveSortConfigFunc 是类型）→ 用 export *
+export * from "./sort";
 // export.ts 混合导出（createConsoleExportApiFunc 是值，ExportApi/ExportApiFunc 是类型）→ 用 export *
 export * from "./export";
 // enumOptionsSource.ts 混合导出（fromOptions/fromObjectItems/fromArray/fromBool 是值，

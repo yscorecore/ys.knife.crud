@@ -1,6 +1,14 @@
 <script setup lang="ts">
 import { ref } from "vue";
-import { constData, Operator, type LoadDataFunc } from "@ys-knife-crud/core";
+import {
+  constData,
+  getValueByPath,
+  loadLocalStorageSortConfig,
+  Operator,
+  saveLocalStorageSortConfig,
+  type LoadDataFunc,
+  type OrderByInfo,
+} from "@ys-knife-crud/core";
 import { YsTablePage, YsTextFilterItem } from "@ys-knife-crud/element-plus";
 import { createExcelJsExportApiFunc } from "@ys-knife-crud/export-exceljs";
 import DemoPageLayout from "../shared/DemoPageLayout.vue";
@@ -19,11 +27,17 @@ const pageRef = ref<{
 } | null>(null);
 
 const lastFilterString = ref<string>("");
+/** 最近一次请求携带的排序（用于演示 orderByObj 链路） */
+const lastOrderBy = ref<string>("");
 
 /** 列设置持久化（独立 localStorage key，与其它演示页互不覆盖） */
 const { loadCustomConfigFun, saveCustomConfigFun } = useLocalCustomConfig(
   "yk-crud-demo-table-page",
 );
+
+/** 用户自定义排序持久化（独立 key）：保存后查询优先使用它，覆盖页面固定 orderBy */
+const loadSortConfigFun = loadLocalStorageSortConfig("yk-crud-demo-table-page-sort");
+const saveSortConfigFun = saveLocalStorageSortConfig("yk-crud-demo-table-page-sort");
 
 /** 真实导出实现（ExcelJS），由命令栏右对齐的「导出 Excel」经 TableApi 驱动 */
 const exportorFunc = createExcelJsExportApiFunc();
@@ -47,16 +61,55 @@ function extractContains(s: string): string {
 }
 
 /**
+ * demo 侧按 orderByObj 排序（真实项目把 orderBy 透传后端，不在前端排）。
+ * OrderByInfo.toString() 形如 `age.desc(),name.asc()`，这里解析后逐个字段比较。
+ */
+function applyOrderBy<T>(rows: T[], orderBy?: OrderByInfo): T[] {
+  const text = orderBy?.toString().trim();
+  if (!text) return rows;
+  const specs = text
+    .split(",")
+    .map((segment) => {
+      const matched = /^(.+)\.(asc|desc)\(\)$/.exec(segment.trim());
+      return matched ? { path: matched[1]!, desc: matched[2] === "desc" } : null;
+    })
+    .filter((spec): spec is { path: string; desc: boolean } => spec !== null);
+  if (specs.length === 0) return rows;
+  return [...rows].sort((a, b) => {
+    for (const spec of specs) {
+      const av = getValueByPath(a as Record<string, unknown>, spec.path) as
+        | number
+        | string
+        | null
+        | undefined;
+      const bv = getValueByPath(b as Record<string, unknown>, spec.path) as
+        | number
+        | string
+        | null
+        | undefined;
+      if (av === bv) continue;
+      if (av === null || av === undefined) return -1;
+      if (bv === null || bv === undefined) return 1;
+      const result = av < bv ? -1 : 1;
+      return spec.desc ? -result : result;
+    }
+    return 0;
+  });
+}
+
+/**
  * 增强签名 dataFun：(req, signal) => Promise<PagedList>，当前查询条件在 req.filterObj。
  * YsTablePage 自动把 filterPanel 的查询条件注入 filterObj，并回第 1 页重载。
- * 这里按 name contains 在前端过滤 manyRows，证明 filter→table 自动联动。
+ * 这里按 name contains 在前端过滤 manyRows，并按 orderByObj 排序，
+ * 证明 filter / orderBy → table 的自动联动。
  */
 const dataFun: LoadDataFunc = (req, signal) => {
+  lastOrderBy.value = req.orderByObj?.toString() || "(none)";
   const filter = req.filterObj;
   const rows = !filter || filter.isEmpty()
     ? manyRows
     : manyRows.filter((r) => r.name.includes(extractContains(filter.toString())));
-  return constData(rows)(req, signal);
+  return constData(applyOrderBy(rows, req.orderByObj))(req, signal);
 };
 
 /** 搜索事件：YsTablePage 已据此重载表格，这里仅记录 filter 字符串用于展示 */
@@ -82,6 +135,8 @@ function onReset(): void {
       :actions="tableCommands"
       :load-custom-config-fun="loadCustomConfigFun"
       :save-custom-config-fun="saveCustomConfigFun"
+      :load-sort-config-fun="loadSortConfigFun"
+      :save-sort-config-fun="saveSortConfigFun"
       :exportor-func="exportorFunc"
       :page-size="10"
       show-checkbox
@@ -117,6 +172,10 @@ function onReset(): void {
       </p>
       <p v-if="lastFilterString">
         上次查询提交的 FilterInfo：<code>{{ lastFilterString }}</code>
+      </p>
+      <p>
+        最近一次请求的 orderByObj：<code>{{ lastOrderBy || "(none)" }}</code>
+        （操作菜单 →「排序设置」可自定义多字段排序，保存后优先于页面固定 orderBy）
       </p>
     </div>
   </DemoPageLayout>

@@ -3,11 +3,13 @@ import {
   useCallback,
   useEffect,
   useImperativeHandle,
+  useMemo,
   useRef,
   useState,
   type ComponentRef,
   type ReactNode,
 } from "react";
+import { message } from "antd";
 import type {
   AggInfo,
   Column,
@@ -19,17 +21,21 @@ import type {
   Meta,
   MetaFunc,
   OrderByInfo,
+  SortConfig,
+  SortItemConfig,
   TableAction,
   TableApi,
   TableProps as CoreTableProps,
   ViewMode,
 } from "@ys-knife-crud/core";
-import { combineFilter, emptyFilter } from "@ys-knife-crud/core";
+import { buildOrderByInfo, combineFilter, emptyFilter } from "@ys-knife-crud/core";
 import type { SavedQuery } from "../advancedFilter/advancedFilterContext";
 import { YsFilterPanel } from "../filter/filterPanel";
 import { YsCommandBar } from "../commandBar/commandBar";
 import { YsTableActionMenuButton } from "../commandBar/tableActionMenuButton";
 import { YsTable } from "../table/table";
+import { YsSortConfigDialog } from "./sortConfigDialog";
+import type { SortCandidate } from "./sortConfigDialog";
 import "./tablePage.css";
 
 /** 默认分页大小 / 可选条数 / 空集合常量：保持引用稳定，避免无谓重渲染 */
@@ -54,7 +60,8 @@ export interface YsTablePageProps {
   dataFun: LoadDataFunc;
   /** 固定筛选条件（可为空）：与界面筛选按 AND 组合后交给 dataFun */
   filter?: FilterInfo;
-  /** 固定排序条件（可为空）：透传给 YsTable，最终作为 orderByObj 交给 dataFun */
+  /** 固定排序条件（可为空）：作为 orderByObj 交给 dataFun；
+   *  用户保存过自定义排序（非空）时被自定义排序覆盖 */
   orderBy?: OrderByInfo;
   /** 固定聚合条件（可为空）：透传给 YsTable，最终作为 aggObj 交给 dataFun */
   agg?: AggInfo;
@@ -88,6 +95,13 @@ export interface YsTablePageProps {
   singleLine?: boolean;
   /** 简单查询控件变化是否立即触发查询（文本输入去抖 500ms），默认 false（点「查询」才查） */
   searchOnChange?: boolean;
+  /** 加载用户自定义排序；返回 null 表示尚未保存过（回落到 orderBy） */
+  loadSortConfigFun?: (signal?: AbortSignal) => Promise<SortConfig | null>;
+  /** 保存用户自定义排序（全量覆盖提交） */
+  saveSortConfigFun?: (config: SortConfig, signal?: AbortSignal) => Promise<void>;
+  /** 是否在操作菜单中渲染内置「排序设置」入口，默认 true；
+   *  关掉后能力仍在，外部可经 ref 的 openSortDialog() 打开 */
+  showSortSetting?: boolean;
 
   /** 查询回调（替代 search 事件） */
   onSearch?: (filter: FilterInfo) => void;
@@ -127,12 +141,16 @@ export interface YsTablePageProps {
   footer?: TablePageSimpleSlot;
 }
 
-/** 对外暴露的 API：TableApi 全量转发，另附 table / filterPanel 实例 */
+/** 对外暴露的 API：TableApi 全量转发，另附 table / filterPanel 实例与页面级排序能力 */
 export interface YsTablePageApi extends TableApi {
   /** 内部 YsTable 实例（未挂载时 null） */
   readonly table: TableApi | null;
   /** 内部 YsFilterPanel 实例（未挂载时 null） */
   readonly filterPanel: ComponentRef<typeof YsFilterPanel> | null;
+  /** 当前用户自定义排序（null / 空数组表示未自定义，回落到 orderBy） */
+  readonly sortConfig: SortConfig | null;
+  /** 打开内置「排序设置」对话框（showSortSetting=false 时外部自定义入口用） */
+  openSortDialog(): void;
 }
 
 /** 把行级插槽归一为 (row, index) 渲染函数（静态节点包装为每行重复） */
@@ -194,10 +212,27 @@ export const YsTablePage = forwardRef<YsTablePageApi, YsTablePageProps>(
       saveQuickQueryFun,
       singleLine = false,
       searchOnChange = false,
+      showSortSetting = true,
     } = props;
 
     /** 当前查询条件：由 filterPanel 的 search/reset 驱动，随 dataFun 一起下发给 Table */
     const currentFilter = useRef<FilterInfo>(emptyFilter() as unknown as FilterInfo);
+
+    /** 用户保存的自定义排序；null / 空数组表示未自定义（回落 orderBy） */
+    const [sortConfig, setSortConfig] = useState<SortConfig | null>(null);
+    /** 排序设置对话框状态：能力本体常驻渲染，showSortSetting 只控制菜单入口 */
+    const [sortDialogVisible, setSortDialogVisible] = useState(false);
+    const [sortDraft, setSortDraft] = useState<SortItemConfig[]>([]);
+    const [sortCandidates, setSortCandidates] = useState<SortCandidate[]>([]);
+    /** sortConfig 的镜像：回调里读取最新值，避免闭包过期 */
+    const sortConfigRef = useRef<SortConfig | null>(null);
+    sortConfigRef.current = sortConfig;
+    /** props 镜像：加载/保存函数始终按最新引用调用（换引用不重载） */
+    const propsRef = useRef(props);
+    propsRef.current = props;
+    /** 待重查标记：排序生效后需等新的 dataFun（含 orderByObj）传到 Table 再 goto，
+     *  否则会用旧 dataFun 查一遍（表现为保存后还要手动刷新才生效） */
+    const pendingSortReload = useRef(false);
 
     /** YsTable 实例（同时用 state 触发 commandBar 在挂载后拿到 table） */
     const tableRef = useRef<ComponentRef<typeof YsTable> | null>(null);
@@ -235,6 +270,63 @@ export const YsTablePage = forwardRef<YsTablePageApi, YsTablePageProps>(
       if (initial && !initial.isEmpty()) currentFilter.current = initial;
     }, []);
 
+    /**
+     * 挂载时加载用户自定义排序（只加载一次；换函数引用不重载）。
+     * 组件卸载时 abort：返回后不再回填，也不触发重查。
+     */
+    useEffect(() => {
+      const fn = propsRef.current.loadSortConfigFun;
+      if (!fn) return;
+      const controller = new AbortController();
+      fn(controller.signal)
+        .then((loaded) => {
+          if (controller.signal.aborted || !loaded) return;
+          setSortConfig(loaded);
+          // 自定义排序可能晚于首个数据请求返回：标记重查（等新 dataFun 生效后回第 1 页）
+          if (loaded.length > 0) pendingSortReload.current = true;
+        })
+        .catch(() => {
+          if (!controller.signal.aborted) message.error("加载排序设置失败");
+        });
+      return () => controller.abort();
+    }, []);
+
+    /** 打开内置「排序设置」对话框：候选列取 meta 中所有可显示列（含被列设置隐藏的列） */
+    const openSortDialog = useCallback((): void => {
+      const columns = currentTable()?.meta?.columns ?? EMPTY_COLUMNS;
+      const seen = new Set<string>();
+      const candidates: SortCandidate[] = [];
+      for (const col of columns) {
+        if (col.showForDisplay === false || seen.has(col.propertyPath)) continue;
+        seen.add(col.propertyPath);
+        candidates.push({
+          propertyPath: col.propertyPath,
+          displayName: col.displayName ?? col.propertyPath,
+        });
+      }
+      setSortCandidates(candidates);
+      setSortDraft((sortConfigRef.current ?? []).map((item) => ({ ...item })));
+      setSortDialogVisible(true);
+    }, [currentTable]);
+
+    /** 保存排序设置：持久化（如有）→ 生效 → 回第 1 页重查 */
+    const handleSortSave = useCallback((): void => {
+      const next: SortConfig = sortDraft
+        .filter((item) => !!item.propertyPath)
+        .map((item) => ({ propertyPath: item.propertyPath, descending: !!item.descending }));
+      void (async () => {
+        try {
+          await propsRef.current.saveSortConfigFun?.(next);
+        } catch {
+          message.error("保存排序设置失败");
+          return;
+        }
+        setSortConfig(next);
+        setSortDialogVisible(false);
+        pendingSortReload.current = true;
+      })();
+    }, [sortDraft, currentTable]);
+
     /** table 实例就绪 / 重建后抛给外部：ref 赋值不会触发父级重渲染，
      *  消费方需通过回调把 TableApi 放进自己的 state 才能安全渲染依赖它的内容 */
     const onTableApiChangeRef = useRef(props.onTableApiChange);
@@ -251,25 +343,37 @@ export const YsTablePage = forwardRef<YsTablePageApi, YsTablePageProps>(
       setSelectionVersion((v) => v + 1);
     }, []);
 
-    /** 增强 dataFun：把界面筛选与固定 filter 按 AND 组合后注入请求，orderBy / agg 原样透传；
+    /** 增强 dataFun：把界面筛选与固定 filter 按 AND 组合后注入请求；
+     *  orderBy 优先用用户自定义排序（非空时），否则用固定 orderBy；agg 原样透传。
      *  组合为空时兜底 emptyFilter()，业务 dataFun 始终能拿到 FilterInfo。
      *  Table 只负责分页取数，这三个条件统一在页面层拼装。 */
     const fixedFilter = props.filter;
     const fixedOrderBy = props.orderBy;
     const fixedAgg = props.agg;
+    const effectiveOrderBy = useMemo(
+      () => buildOrderByInfo(sortConfig) ?? fixedOrderBy,
+      [sortConfig, fixedOrderBy],
+    );
     const adaptedDataFun = useCallback<LoadDataFunc>(
       (req, signal) =>
         dataFun(
           {
             ...req,
             filterObj: combineFilter(currentFilter.current, fixedFilter) ?? emptyFilter(),
-            orderByObj: fixedOrderBy,
+            orderByObj: effectiveOrderBy,
             aggObj: fixedAgg,
           },
           signal,
         ),
-      [dataFun, fixedFilter, fixedOrderBy, fixedAgg],
+      [dataFun, fixedFilter, effectiveOrderBy, fixedAgg],
     );
+
+    /** 排序变化后的重查：在 effectiveOrderBy 已更新（新的 dataFun 已传给 Table）后再 goto */
+    useEffect(() => {
+      if (!pendingSortReload.current) return;
+      pendingSortReload.current = false;
+      currentTable()?.goto(1);
+    }, [effectiveOrderBy, currentTable]);
 
     /** 查询：更新当前条件 → 通知外部 → 回到第 1 页重新加载数据（不重载 meta / 用户配置） */
     const handleSearch = useCallback(
@@ -369,8 +473,14 @@ export const YsTablePage = forwardRef<YsTablePageApi, YsTablePageProps>(
         openCollectDialog: (collectorFunc: CollectorFunc, options?: CollectOpenOptions) => {
           currentTable()?.openCollectDialog(collectorFunc, options);
         },
+        get sortConfig() {
+          return sortConfig;
+        },
+        openSortDialog: () => {
+          openSortDialog();
+        },
       }),
-      [currentTable],
+      [currentTable, sortConfig, openSortDialog],
     );
 
     return (
@@ -405,7 +515,12 @@ export const YsTablePage = forwardRef<YsTablePageApi, YsTablePageProps>(
             {/* 仅未传 filterExtra（undefined）时渲染默认按钮；传 null/空片段则容器为空，:empty 隐藏、filter 占满 */}
             {props.filterExtra === undefined
               ? table
-                ? <YsTableActionMenuButton table={table} />
+                ? (
+                  <YsTableActionMenuButton
+                    table={table}
+                    onOpenSortDialog={showSortSetting ? openSortDialog : undefined}
+                  />
+                )
                 : null
               : props.filterExtra}
           </div>
@@ -450,6 +565,17 @@ export const YsTablePage = forwardRef<YsTablePageApi, YsTablePageProps>(
             footer={normalizeSimpleSlot(props.footer)}
           />
         </div>
+
+        {/* 排序设置对话框：能力本体常驻渲染（showSortSetting 只控制菜单入口） */}
+        <YsSortConfigDialog
+          open={sortDialogVisible}
+          items={sortDraft}
+          candidates={sortCandidates}
+          onItemsChange={setSortDraft}
+          onCancel={() => setSortDialogVisible(false)}
+          onSave={handleSortSave}
+          onReset={() => setSortDraft([])}
+        />
       </div>
     );
   },

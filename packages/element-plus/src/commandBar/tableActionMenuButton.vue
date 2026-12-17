@@ -15,6 +15,8 @@ import type { TableApi } from "@ys-knife-crud/core";
 const props = defineProps<{
   /** 当前表格实例（TableApi，必填）：所有命令都经它调用 */
   table: TableApi;
+  /** 打开「排序设置」的回调；不传时不渲染该菜单项（如 YsTable 单独使用、无页面级排序能力） */
+  openSortDialog?: () => void;
 }>();
 
 /** 是否存在其他视图（卡片 / 列表）：都没有时「表格视图」无从切换，入口一并隐藏 */
@@ -33,6 +35,9 @@ function onCommand(command: string): void {
       break;
     case "config":
       props.table.openConfigDialog();
+      break;
+    case "sort":
+      props.openSortDialog?.();
       break;
     case "export":
       props.table.openExportDialog();
@@ -109,6 +114,19 @@ function onCommand(command: string): void {
               d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
           </svg>
           列设置
+        </el-dropdown-item>
+        <!-- 排序设置：仅在外部提供打开回调时显示（紧跟在列设置之后） -->
+        <el-dropdown-item v-if="openSortDialog" command="sort">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor"
+            stroke-width="2" stroke-linecap="round" stroke-linejoin="round"
+            class="yk-table-action-menu-button__icon">
+            <line x1="4" y1="6" x2="16" y2="6" />
+            <line x1="4" y1="12" x2="13" y2="12" />
+            <line x1="4" y1="18" x2="10" y2="18" />
+            <polyline points="17 12 20 15 23 12" />
+            <line x1="20" y1="4" x2="20" y2="15" />
+          </svg>
+          排序设置
         </el-dropdown-item>
         <!-- 没有任何其他视图（卡片 / 列表插槽）时，「表格视图」入口一并隐藏 -->
         <el-dropdown-item v-if="hasOtherView" command="view-table" divided>

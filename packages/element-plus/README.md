@@ -72,6 +72,23 @@ const dataFun: LoadDataFunc = async (req, signal) => {
 
 `YsTablePage` injects its internal current filter as `req.filterObj` on every call (paging, export, collect included), so your loader always sees the latest filter. The other serialized fields are exposed as strong types too: `req.orderByObj` (`OrderByInfo`) and `req.aggObj` (`AggInfo`) replace the old `orderBy` / `agg` strings; the rest of `req` (`select`, `distinct`, …) is forwarded untouched. A bare `YsTable` has no filter state of its own — it never fills `filterObj`, which is exactly why `YsTablePage` owns the wiring.
 
+### User-defined sorting
+
+`YsTablePage` supports a per-user sort that **overrides `orderBy`** once saved:
+
+```ts
+import { loadLocalStorageSortConfig, saveLocalStorageSortConfig } from "@ys-knife-crud/core";
+
+const loadSortConfigFun = loadLocalStorageSortConfig("user-sort-key");
+const saveSortConfigFun = saveLocalStorageSortConfig("user-sort-key");
+// <ys-table-page :load-sort-config-fun="loadSortConfigFun" :save-sort-config-fun="saveSortConfigFun" />
+```
+
+- The action menu shows **排序设置** right after **列设置** (`showSortSetting`, default `true`). The dialog edits a multi-field, priority-ordered list (`[{ propertyPath: "age", descending: true }]` → `ORDER BY age DESC, …`); candidates are all displayable columns (`showForDisplay !== false`).
+- `loadSortConfigFun` returning `null` (never saved) or an empty array keeps using `orderBy`. Saving persists the full list and re-queries page 1.
+- The dialog is always mounted; with `showSortSetting={false}` open it yourself via `pageRef.value?.openSortDialog()`.
+
+
 ### Minimal example
 
 ```vue
@@ -122,8 +139,11 @@ All props of the three wrapped components are **flattened** onto `YsTablePage` (
 | Prop | Type | Default | Description |
 | --- | --- | --- | --- |
 | `filter` | `FilterInfo` | — | Fixed filter, AND-combined with the panel filter before it reaches `dataFun` as `req.filterObj`. |
-| `orderBy` | `OrderByInfo` | — | Fixed sort, delivered as `req.orderByObj` (paging, export and collect included). |
+| `orderBy` | `OrderByInfo` | — | Fixed sort, delivered as `req.orderByObj` (paging, export and collect included). **Overridden by the user-defined sort once one is saved** (non-empty). |
 | `agg` | `AggInfo` | — | Fixed aggregation, delivered as `req.aggObj` (paging, export and collect included). |
+| `loadSortConfigFun` | `(signal?: AbortSignal) => Promise<SortConfig \| null>` | — | Load the user-defined sort rules (`{ propertyPath, descending }[]`). `null` = never saved → keep `orderBy`; empty array also falls back to `orderBy`. `signal` is aborted on unmount. |
+| `saveSortConfigFun` | `(config: SortConfig) => Promise<void>` | — | Persist the full rule list when the user saves the sort dialog. Saving re-queries page 1. |
+| `showSortSetting` | `boolean` | `true` | Render the built-in **排序设置** entry in the action menu (right after 列设置). `false` hides the entry only — the dialog stays mounted; open it yourself via `pageRef.openSortDialog()`. |
 
 #### Table (forwarded to `YsTable`)
 
@@ -206,10 +226,13 @@ const pageRef = ref<{
     reset: () => void;
     mode: Ref<"simple" | "advanced">;
   } | null;
+  sortConfig: Ref<SortConfig | null>; // current user-defined sort (null / [] = not set)
+  openSortDialog: () => void;    // open the built-in sort dialog
 } | null>(null);
 
 pageRef.value?.table?.refresh();        // refresh current page (keeps filter/page)
 pageRef.value?.table?.openConfigDialog(); // open column-settings dialog
+pageRef.value?.openSortDialog();          // open sort settings（showSortSetting=false 时外部入口用）
 pageRef.value?.table?.openCollectDialog(
   (rows, { scope, truncated, maxCount }) => {
     // rows: 收集到的行对象数组；scope: "selected" | "page" | "all"
