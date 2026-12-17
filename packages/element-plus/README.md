@@ -84,7 +84,7 @@ const saveSortConfigFun = saveLocalStorageSortConfig("user-sort-key");
 // <ys-table-page :load-sort-config-fun="loadSortConfigFun" :save-sort-config-fun="saveSortConfigFun" />
 ```
 
-- The action menu shows **排序设置** right after **列设置** (`showSortSetting`, default `true`). The dialog edits a multi-field, priority-ordered list (`[{ propertyPath: "age", descending: true }]` → `ORDER BY age DESC, …`); candidates are all displayable columns (`showForDisplay !== false`).
+- The action menu shows **排序设置** right after **列设置** (`showSortSetting`, default `true`). The dialog edits a multi-field, priority-ordered list (`[{ propertyPath: "age", descending: true }]` → `ORDER BY age DESC, …`); candidates are all displayable columns (`showForDisplay !== false`) except those declaring `ignoreOrderBy: true`.
 - `loadSortConfigFun` returning `null` (never saved) or an empty array keeps using `orderBy`. Saving persists the full list and re-queries page 1.
 - The dialog is always mounted; with `showSortSetting={false}` open it yourself via `pageRef.value?.openSortDialog()`.
 

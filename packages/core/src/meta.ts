@@ -41,6 +41,12 @@ export interface Column {
    * 与 showForDisplay 相互独立——列可以正常展示在表格里，但不允许参与筛选。
    */
   ignoreFilter?: boolean | null;
+  /**
+   * 可选。是否禁止该字段参与排序：为 true 时「排序设置」的候选字段中不出现该列
+   * （与 showForDisplay === false 一样被过滤），缺省 / null / false 视为可排序。
+   * 与 showForDisplay / ignoreFilter 相互独立——列可以展示、可以查询，但不允许排序。
+   */
+  ignoreOrderBy?: boolean | null;
   displayFormat?: string | null;
   isArray?: boolean;
   dataTypeName?: string;

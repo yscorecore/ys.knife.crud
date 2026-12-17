@@ -291,13 +291,14 @@ export const YsTablePage = forwardRef<YsTablePageApi, YsTablePageProps>(
       return () => controller.abort();
     }, []);
 
-    /** 打开内置「排序设置」对话框：候选列取 meta 中所有可显示列（含被列设置隐藏的列） */
+    /** 打开内置「排序设置」对话框：候选列取 meta 中所有可显示列（含被列设置隐藏的列），
+     *  排除 showForDisplay === false 与 ignoreOrderBy === true 的列 */
     const openSortDialog = useCallback((): void => {
       const columns = currentTable()?.meta?.columns ?? EMPTY_COLUMNS;
       const seen = new Set<string>();
       const candidates: SortCandidate[] = [];
       for (const col of columns) {
-        if (col.showForDisplay === false || seen.has(col.propertyPath)) continue;
+        if (col.showForDisplay === false || col.ignoreOrderBy === true || seen.has(col.propertyPath)) continue;
         seen.add(col.propertyPath);
         candidates.push({
           propertyPath: col.propertyPath,

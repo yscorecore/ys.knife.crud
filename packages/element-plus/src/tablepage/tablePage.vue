@@ -155,12 +155,13 @@ onBeforeUnmount(() => {
   sortAbortController = null;
 });
 
-/** 排序设置候选列：meta 中所有可显示列（含被列设置隐藏的列），按 propertyPath 去重 */
+/** 排序设置候选列：meta 中所有可显示列（含被列设置隐藏的列），
+ *  排除 showForDisplay === false 与 ignoreOrderBy === true 的列，按 propertyPath 去重 */
 function sortCandidates(): { propertyPath: string; displayName: string }[] {
   const seen = new Set<string>();
   const list: { propertyPath: string; displayName: string }[] = [];
   for (const col of tableRef.value?.meta?.columns ?? []) {
-    if (col.showForDisplay === false || seen.has(col.propertyPath)) continue;
+    if (col.showForDisplay === false || col.ignoreOrderBy === true || seen.has(col.propertyPath)) continue;
     seen.add(col.propertyPath);
     list.push({
       propertyPath: col.propertyPath,
