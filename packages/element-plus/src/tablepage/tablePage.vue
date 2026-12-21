@@ -49,6 +49,11 @@ const props = defineProps({
   rowKey: { type: String, default: "id" },
   viewMode: { type: String as PropType<ViewMode>, default: "table" },
   actions: { type: Array as PropType<TableAction[]>, default: () => [] },
+  /** 命令栏 actions 按钮尺寸；不传（默认）表示沿用 el-button 默认尺寸 */
+  commandBarSize: {
+    type: String as PropType<"small" | "default" | "large" | undefined>,
+    default: undefined,
+  },
   /** 是否渲染整个查询区（filter 面板 + 右侧 filter-extra），默认 true；false 时整行不渲染、不占位 */
   showFilter: { type: Boolean, default: true },
   showSearch: { type: Boolean, default: true },
@@ -308,9 +313,13 @@ defineExpose({
       class="yk-table-page__command"
       :actions="props.actions"
       :table="tableRef"
+      :size="props.commandBarSize"
     >
-      <template v-if="$slots['command-bar']" #default>
-        <slot name="command-bar" />
+      <template v-if="$slots['command-bar-left']" #leftbar>
+        <slot name="command-bar-left" />
+      </template>
+      <template v-if="$slots['command-bar-right']" #rightbar>
+        <slot name="command-bar-right" />
       </template>
     </YsCommandBar>
 

@@ -8,8 +8,10 @@ import {
   saveLocalStorageSortConfig,
   type LoadDataFunc,
   type OrderByInfo,
+  type TableApi,
 } from "@ys-knife-crud/core";
-import { YsTablePage, YsTextFilterItem } from "@ys-knife-crud/element-plus";
+import { YsTablePage, YsTextFilterItem, YsViewModeSwitch, YsRowSelectionSwitch } from "@ys-knife-crud/element-plus";
+import { ElMessage } from "element-plus";
 import { createExcelJsExportApiFunc } from "@ys-knife-crud/export-exceljs";
 import DemoPageLayout from "../shared/DemoPageLayout.vue";
 import { manyRows, metaFun } from "../shared/demoData";
@@ -22,13 +24,19 @@ defineEmits<{
 
 /** YsTablePage 实例引用（暴露 table: TableApi / filterPanel: {filter, reset, mode}） */
 const pageRef = ref<{
-  table: { selectedRows: unknown[]; reload: () => void; refresh: () => void } | null;
+  table: TableApi | null;
   filterPanel: { filter: { toString(): string; isEmpty(): boolean }; mode: { value: "simple" | "advanced" }; reset: () => void } | null;
 } | null>(null);
 
 const lastFilterString = ref<string>("");
 /** 是否显示查询面板中各条件的 label（透传给 YsTablePage 的 showLabel） */
 const showFilterLabel = ref<boolean>(true);
+/** 命令栏 actions 按钮尺寸（undefined = 不设置，沿用框架默认） */
+const commandBarSize = ref<"small" | "large" | undefined>(undefined);
+/** el-select 用空串表示「不设置」 */
+function onCommandBarSizeChange(value: string): void {
+  commandBarSize.value = value === "" ? undefined : (value as "small" | "large");
+}
 /** 最近一次请求携带的排序（用于演示 orderByObj 链路） */
 const lastOrderBy = ref<string>("");
 
@@ -136,6 +144,17 @@ function onReset(): void {
         active-text="显示查询标签"
         inactive-text="隐藏查询标签"
       />
+      <span class="table-page-demo__label">命令按钮尺寸</span>
+      <el-select
+        :model-value="commandBarSize ?? ''"
+        size="small"
+        style="width: 150px"
+        @change="onCommandBarSizeChange"
+      >
+        <el-option label="默认（不设置）" value="" />
+        <el-option label="small" value="small" />
+        <el-option label="large" value="large" />
+      </el-select>
     </div>
 
     <ys-table-page
@@ -144,6 +163,7 @@ function onReset(): void {
       :data-fun="dataFun"
       :actions="tableCommands"
       :show-label="showFilterLabel"
+      :command-bar-size="commandBarSize"
       :load-custom-config-fun="loadCustomConfigFun"
       :save-custom-config-fun="saveCustomConfigFun"
       :load-sort-config-fun="loadSortConfigFun"
@@ -161,6 +181,19 @@ function onReset(): void {
         :op="Operator.Contains"
         placeholder="输入姓名片段，如 User1、5"
       />
+
+      <!-- 命令栏左侧插槽：视图切换按钮组 + 选择行开关（宽度按内容，紧靠最左侧） -->
+      <template #command-bar-left>
+        <YsViewModeSwitch :table="pageRef?.table ?? null" />
+        <YsRowSelectionSwitch :table="pageRef?.table ?? null" />
+      </template>
+
+      <!-- 命令栏右侧插槽：自定义内容（宽度按内容，紧靠最右侧） -->
+      <template #command-bar-right>
+        <el-button size="small" @click="ElMessage.info('来自右侧插槽的按钮')">
+          右侧插槽
+        </el-button>
+      </template>
 
       <template #card="{ row }">
         <div class="user-card">
@@ -193,9 +226,17 @@ function onReset(): void {
 </template>
 
 <style scoped>
-/* 「隐藏查询标签」开关 */
+/* 「隐藏查询标签」开关 + 命令按钮尺寸选择 */
 .table-page-demo__switch {
+  display: flex;
+  align-items: center;
+  gap: 12px;
   margin-bottom: 8px;
+}
+
+.table-page-demo__label {
+  font-size: 13px;
+  color: #909399;
 }
 
 /* 卡片 / 列表视图的简单内容 */

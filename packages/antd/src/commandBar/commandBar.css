@@ -7,12 +7,23 @@
   margin: 12px 0;
 }
 
-/* 左侧命令组：命令按钮 + 插槽内容流式排列 */
+/* 中间命令区：flex:1 占满左右插槽之外的剩余宽度 */
 .yk-command-bar__actions {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 8px 12px;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+/* 左右插槽区域：宽度按内容，不伸缩 */
+.yk-command-bar__bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  flex: 0 0 auto;
 }
 
 /* 右侧命令组：margin-left:auto 推到面板最右端，换行时仍恒定居最右 */

@@ -31,7 +31,7 @@ import type {
 import { buildOrderByInfo, combineFilter, emptyFilter } from "@ys-knife-crud/core";
 import type { SavedQuery } from "../advancedFilter/advancedFilterContext";
 import { YsFilterPanel } from "../filter/filterPanel";
-import { YsCommandBar } from "../commandBar/commandBar";
+import { YsCommandBar, type CommandButtonSize } from "../commandBar/commandBar";
 import { YsTableActionMenuButton } from "../commandBar/tableActionMenuButton";
 import { YsTable } from "../table/table";
 import { YsSortConfigDialog } from "./sortConfigDialog";
@@ -130,8 +130,12 @@ export interface YsTablePageProps {
 
   /** filterPanel 默认插槽：查询条件子项 */
   children?: ReactNode;
-  /** commandBar 默认插槽：追加在表级命令按钮之后的内容 */
-  commandBar?: ReactNode;
+  /** commandBar 左侧区域（对应 YsCommandBar 的 leftbar，宽度按内容） */
+  commandBarLeft?: ReactNode;
+  /** commandBar 右侧区域（对应 YsCommandBar 的 rightbar，宽度按内容） */
+  commandBarRight?: ReactNode;
+  /** commandBar 中 actions 按钮尺寸；不传（默认）表示沿用框架默认尺寸 */
+  commandBarSize?: CommandButtonSize;
   /** filter 右侧自定义区域：占用 filter 右侧空白，宽度按内容自适应；
    *  不传（undefined）时默认渲染 YsTableActionMenuButton；传 null / 空片段则容器为空、filter 横向占满 */
   filterExtra?: ReactNode;
@@ -181,7 +185,7 @@ function normalizeSimpleSlot(slot: TablePageSimpleSlot | undefined): ReactNode {
  * filterObj 注入请求后适配成 PageFunc；搜索 / 重置时自动回到第 1 页重新拉取。
  *
  * 事件全部改为回调 props（onDataLoaded / onUpdateViewMode 等），插槽改为
- * camelCase props（children / commandBar / card / list / empty / loading / footer）。
+ * camelCase props（children / commandBarLeft / commandBarRight / card / list / empty / loading / footer）。
  */
 export const YsTablePage = forwardRef<YsTablePageApi, YsTablePageProps>(
   function YsTablePage(props, ref) {
@@ -536,9 +540,13 @@ export const YsTablePage = forwardRef<YsTablePageApi, YsTablePageProps>(
         )}
 
         <div className="yk-table-page__command">
-          <YsCommandBar actions={actions} table={table}>
-            {props.commandBar}
-          </YsCommandBar>
+          <YsCommandBar
+            actions={actions}
+            table={table}
+            size={props.commandBarSize}
+            leftbar={props.commandBarLeft}
+            rightbar={props.commandBarRight}
+          />
         </div>
 
         <div className="yk-table-page__table">

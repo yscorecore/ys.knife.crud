@@ -1,14 +1,16 @@
 import { useRef, useState } from "react";
 import type { ReactNode } from "react";
-import { Button, Switch } from "antd";
+import { Button, Select, Switch, message } from "antd";
 import { Operator, getValueByPath, loadLocalStorageSortConfig, saveLocalStorageSortConfig } from "@ys-knife-crud/core";
-import type { LoadDataFunc, OrderByInfo, TableApi } from "@ys-knife-crud/core";
+import type { LoadDataFunc, OrderByInfo, TableAction, TableApi } from "@ys-knife-crud/core";
 import {
   YsTableActionMenuButton,
   YsTablePage,
   YsTextFilterItem,
+  YsViewModeSwitch,
+  YsRowSelectionSwitch,
 } from "@ys-knife-crud/antd";
-import type { YsTablePageApi } from "@ys-knife-crud/antd";
+import type { CommandButtonSize, YsTablePageApi } from "@ys-knife-crud/antd";
 import { delayedPagedData, manyRows, metaFun } from "../../shared/demoData";
 
 interface PageProps {
@@ -93,6 +95,50 @@ const dataFun: LoadDataFunc = (req, signal) => {
   return delayedPagedData(applyOrderBy(rows, req.orderByObj), 300, true)(req, signal);
 };
 
+/**
+ * 演示用表级命令（commandBar 的 actions）：show / enable / align 各演示一种。
+ * 「命令按钮尺寸」属性只影响这里渲染出来的按钮。
+ */
+const actions: TableAction[] = [
+  {
+    name: "viewSelected",
+    desc: "查看选中",
+    /** 无选中行时不渲染（演示 TableAction.show） */
+    show: (table) => table.selectedRows.length > 0,
+    execute: async (table) => {
+      message.info(`当前已跨页选中 ${table.selectedRows.length} 行`);
+    },
+  },
+  {
+    name: "add",
+    desc: "新增",
+    type: "primary",
+    execute: async () => {
+      message.info("测试命令：新增（演示入口）");
+    },
+  },
+  {
+    name: "batchDelete",
+    desc: "批量删除",
+    type: "danger",
+    plain: true,
+    /** 无选中行时按钮置灰（演示 TableAction.enable） */
+    enable: (table) => table.selectedRows.length > 0,
+    execute: async (table) => {
+      message.success(`测试命令：批量删除 ${table.selectedRows.length} 行（演示入口）`);
+    },
+  },
+  {
+    name: "export",
+    desc: "导出 Excel",
+    /** align: right → 推到命令栏最右（演示 TableAction.align） */
+    align: "right",
+    execute: async (table) => {
+      table.openExportDialog();
+    },
+  },
+];
+
 function PageShell(props: {
   title: string;
   hint: string;
@@ -126,6 +172,8 @@ export function TablePageDemo({ onBack }: PageProps) {
   const [table, setTable] = useState<TableApi | null>(null);
   /** 是否显示查询面板中各条件的 label（透传给 YsTablePage 的 showLabel） */
   const [showFilterLabel, setShowFilterLabel] = useState(true);
+  /** 命令栏 actions 按钮尺寸（undefined = 不设置，沿用框架默认） */
+  const [commandBarSize, setCommandBarSize] = useState<CommandButtonSize | undefined>(undefined);
 
   return (
     <PageShell
@@ -134,13 +182,27 @@ export function TablePageDemo({ onBack }: PageProps) {
       onBack={onBack}
     >
       <div style={{ height: "65vh", minHeight: 480 }}>
-        <div style={{ marginBottom: 8 }}>
+        <div style={{ marginBottom: 8, display: "flex", alignItems: "center", gap: 12 }}>
           <Switch
             size="small"
             checked={showFilterLabel}
             onChange={setShowFilterLabel}
             checkedChildren="显示查询标签"
             unCheckedChildren="隐藏查询标签"
+          />
+          <span style={{ fontSize: 13, color: "#666" }}>命令按钮尺寸</span>
+          <Select
+            size="small"
+            style={{ width: 150 }}
+            value={commandBarSize ?? ""}
+            onChange={(value) =>
+              setCommandBarSize(value === "" ? undefined : (value as CommandButtonSize))
+            }
+            options={[
+              { value: "", label: "默认（不设置）" },
+              { value: "small", label: "small" },
+              { value: "large", label: "large" },
+            ]}
           />
         </div>
         <YsTablePage
@@ -150,6 +212,31 @@ export function TablePageDemo({ onBack }: PageProps) {
           pageSize={10}
           showCheckbox
           showLabel={showFilterLabel}
+          commandBarSize={commandBarSize}
+          actions={actions}
+          // 声明 card / list 后 TableApi.slotNames 才包含 card/list，
+          // 命令栏的 YsViewModeSwitch 才会出现对应的切换按钮
+          card={(row) => (
+            <div>
+              <div style={{ fontWeight: 600 }}>
+                {String(row.name)}{" "}
+                <span style={{ marginLeft: 4, color: "#909399", fontWeight: 400, fontSize: "0.85em" }}>
+                  #{String(row.id)}
+                </span>
+              </div>
+              <div style={{ marginTop: 4, color: "#909399", fontSize: 12 }}>
+                {String(row.email)} · {String(row.age)} 岁
+              </div>
+            </div>
+          )}
+          list={(row) => (
+            <div>
+              <span style={{ fontWeight: 600 }}>{String(row.name)}</span>{" "}
+              <span style={{ marginLeft: 6, color: "#909399", fontSize: 12 }}>
+                {String(row.email)} · {String(row.age)} 岁 · #{String(row.id)}
+              </span>
+            </div>
+          )}
           loadSortConfigFun={loadSortConfigFun}
           saveSortConfigFun={saveSortConfigFun}
           onTableApiChange={setTable}
@@ -169,7 +256,15 @@ export function TablePageDemo({ onBack }: PageProps) {
               <YsTableActionMenuButton table={table} page={pageRef.current ?? undefined} />
             ) : null
           }
-          commandBar={
+          commandBarLeft={
+            // 左侧区域：视图切换 + 选择行开关（宽度按内容）
+            <>
+              <YsViewModeSwitch table={table} />
+              <YsRowSelectionSwitch table={table} />
+            </>
+          }
+          commandBarRight={
+            // 右侧区域：自定义按钮（宽度按内容，靠最右）
             <Button size="small" onClick={() => pageRef.current?.refresh()}>
               刷新（ref.refresh）
             </Button>

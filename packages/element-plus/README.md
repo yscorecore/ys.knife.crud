@@ -47,7 +47,7 @@ A **three-in-one composition component**: `YsFilterPanel` + `YsCommandBar` + `Ys
 ┌─────────────────────────────────────────────┐
 │  YsFilterPanel (filter items + 查询/重置) │ extra │  ← default slot / #filter-extra
 ├─────────────────────────────────────────────┤
-│  YsCommandBar   (actions + 选中提示条)        │  ← #command-bar slot
+│  YsCommandBar   (leftbar + actions + rightbar) │  ← #command-bar-left / #command-bar-right slots
 ├─────────────────────────────────────────────┤
 │  YsTable        (table / card / list + 分页)  │  ← #card #list #empty #loading #footer
 └─────────────────────────────────────────────┘
@@ -169,6 +169,7 @@ All props of the three wrapped components are **flattened** onto `YsTablePage` (
 | Prop | Type | Default | Description |
 | --- | --- | --- | --- |
 | `actions` | `TableAction[]` | `[]` | Table-level commands rendered as buttons (each `execute(table)` receives the internal `TableApi`). Set `align: "right"` on an action to push it to the far right of the command bar. |
+| `commandBarSize` | `"small" \| "default" \| "large"` | `undefined` | Size of the buttons rendered from `actions` (forwarded to `YsCommandBar`'s `size`). Leave unset to keep the framework default. |
 
 #### Filter panel (forwarded to `YsFilterPanel`)
 
@@ -207,7 +208,8 @@ All events from the wrapped components are re-emitted, so `v-model` works throug
 | --- | --- | --- | --- |
 | default | — | `YsFilterPanel` default | Filter items (`YsTextFilterItem` / `YsDateFilterItem` / `YsEnumFilterItem` / …). |
 | `filter-extra` | — | — | Custom area on the right of the filter panel (width fits its content). Defaults to `YsTableActionMenuButton` when omitted; pass an empty slot to let the filter span the full row. |
-| `command-bar` | — | `YsCommandBar` default | Extra content appended after the command buttons / selection bar. |
+| `command-bar-left` | — | `YsCommandBar` `leftbar` | Custom content rendered in the command bar's left area (width follows content). |
+| `command-bar-right` | — | `YsCommandBar` `rightbar` | Custom content rendered in the command bar's right area (width follows content). |
 | `card` | `{ row, index }` | `YsTable #card` | Card-view content per row. |
 | `list` | `{ row, index }` | `YsTable #list` | List-view content per row. |
 | `empty` | — | `YsTable #empty` | Custom empty-state content. |

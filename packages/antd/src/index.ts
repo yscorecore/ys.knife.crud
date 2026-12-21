@@ -10,6 +10,8 @@ import { YsSortConfigDialog } from "./tablepage/sortConfigDialog";
 import { YsInfiniteList } from "./table/infiniteList";
 import { YsCommandBar } from "./commandBar/commandBar";
 import { YsTableActionMenuButton } from "./commandBar/tableActionMenuButton";
+import { YsViewModeSwitch } from "./commandBar/viewModeSwitch";
+import { YsRowSelectionSwitch } from "./commandBar/rowSelectionSwitch";
 import { YsMainPanel } from "./mainPanel/mainPanel";
 import { YsFilterPanel } from "./filter/filterPanel";
 import { YsRootFilterPanel } from "./filter/rootFilterPanel";
@@ -37,6 +39,8 @@ export {
   YsInfiniteList,
   YsCommandBar,
   YsTableActionMenuButton,
+  YsViewModeSwitch,
+  YsRowSelectionSwitch,
   YsMainPanel,
   YsFilterPanel,
   YsRootFilterPanel,
@@ -66,8 +70,10 @@ export type { YsTableProps, YsSelectionBarContext } from "./table/table";
 export type { YsTablePageProps, YsTablePageApi } from "./tablepage/tablePage";
 export type { YsSortConfigDialogProps, SortCandidate } from "./tablepage/sortConfigDialog";
 export type { YsInfiniteListProps, YsInfiniteListApi } from "./table/infiniteList";
-export type { YsCommandBarProps } from "./commandBar/commandBar";
+export type { YsCommandBarProps, CommandButtonSize } from "./commandBar/commandBar";
 export type { YsTableActionMenuButtonProps } from "./commandBar/tableActionMenuButton";
+export type { YsViewModeSwitchProps, ViewModeSwitchSize } from "./commandBar/viewModeSwitch";
+export type { YsRowSelectionSwitchProps } from "./commandBar/rowSelectionSwitch";
 export type { YsMainPanelProps } from "./mainPanel/mainPanel";
 export type {
   FilterPanelProps,

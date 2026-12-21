@@ -2,6 +2,8 @@ import type { App, Plugin } from "vue";
 import YsTable from "./table/table.vue";
 import YsTableActionMenuButton from "./commandBar/tableActionMenuButton.vue";
 import YsCommandBar from "./commandBar/commandBar.vue";
+import YsViewModeSwitch from "./commandBar/viewModeSwitch.vue";
+import YsRowSelectionSwitch from "./commandBar/rowSelectionSwitch.vue";
 import YsMainPanel from "./mainPanel/mainPanel.vue";
 import YsFilterPanel from "./filter/filterPanel.vue";
 import YsRootFilterPanel from "./filter/rootFilterPanel.vue";
@@ -29,6 +31,8 @@ export {
   YsTable,
   YsTableActionMenuButton,
   YsCommandBar,
+  YsViewModeSwitch,
+  YsRowSelectionSwitch,
   YsMainPanel,
   YsFilterPanel,
   YsRootFilterPanel,
@@ -80,6 +84,8 @@ export {
 export type YsTableProps = InstanceType<typeof YsTable>["$props"];
 export type YsTableActionMenuButtonProps = InstanceType<typeof YsTableActionMenuButton>["$props"];
 export type YsCommandBarProps = InstanceType<typeof YsCommandBar>["$props"];
+export type YsViewModeSwitchProps = InstanceType<typeof YsViewModeSwitch>["$props"];
+export type YsRowSelectionSwitchProps = InstanceType<typeof YsRowSelectionSwitch>["$props"];
 export type YsMainPanelProps = InstanceType<typeof YsMainPanel>["$props"];
 export type YsFilterPanelProps = InstanceType<typeof YsFilterPanel>["$props"];
 export type YsRootFilterPanelProps = InstanceType<typeof YsRootFilterPanel>["$props"];
@@ -116,6 +122,8 @@ const YsCrudElementPlus: Plugin = {
     app.component("YsTable", YsTable);
     app.component("YsTableActionMenuButton", YsTableActionMenuButton);
     app.component("YsCommandBar", YsCommandBar);
+    app.component("YsViewModeSwitch", YsViewModeSwitch);
+    app.component("YsRowSelectionSwitch", YsRowSelectionSwitch);
     app.component("YsMainPanel", YsMainPanel);
     app.component("YsFilterPanel", YsFilterPanel);
     app.component("YsRootFilterPanel", YsRootFilterPanel);
