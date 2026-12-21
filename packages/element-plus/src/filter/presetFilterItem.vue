@@ -72,7 +72,7 @@ defineExpose(api);
 
 <template>
   <YsFilterItemLayout :label="label" :api="api">
-    <el-segmented v-model="segmentedValue" size="small" :options="segmentedOptions" />
+    <el-segmented v-model="segmentedValue" :options="segmentedOptions" />
   </YsFilterItemLayout>
 </template>
 

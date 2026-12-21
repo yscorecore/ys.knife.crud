@@ -66,7 +66,6 @@ export const YsPresetFilterItem = forwardRef<FilterItemApi, PresetFilterItemProp
     return (
       <YsFilterItemLayout label={props.label} api={api}>
         <Segmented
-          size="small"
           options={segmentedOptions}
           value={value == null ? DEFAULT_VALUE : value}
           onChange={handleChange}
