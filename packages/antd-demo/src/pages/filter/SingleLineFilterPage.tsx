@@ -221,6 +221,10 @@ export default function SingleLineFilterPage({ onBack }: SingleLineFilterPagePro
   /** 表格实例：ref 回调写入 state，YsCommandBar 挂载后即可拿到非空 table */
   const [table, setTable] = useState<TableApi | null>(null);
 
+  /** 选中变化版本号：YsCommandBar 的 show/enable 在渲染期读 table.selectedRows，
+   *  手动组合时需在选中变化后重渲染（YsTablePage 内部已处理） */
+  const [, setSelectionVersion] = useState(0);
+
   const [lastFilterString, setLastFilterString] = useState<string>("");
 
   /** 快速查询列表（受控，简单模式和高级模式共享）。
@@ -323,6 +327,7 @@ export default function SingleLineFilterPage({ onBack }: SingleLineFilterPagePro
         dataFun={dataFun}
         pageSize={10}
         showCheckbox
+        onSelectionChange={() => setSelectionVersion((v) => v + 1)}
         loadCustomConfigFun={loadCustomConfigFun}
         saveCustomConfigFun={saveCustomConfigFun}
         exportorFunc={exportorFunc}

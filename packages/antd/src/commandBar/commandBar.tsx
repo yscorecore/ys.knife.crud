@@ -1,4 +1,4 @@
-import { useMemo, useState, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { Button } from "antd";
 import type { TableAction, TableApi } from "@ys-knife-crud/core";
 import { toButtonProps } from "../shared/button";
@@ -19,6 +19,10 @@ import "./commandBar.css";
  * 或在 children 中放置自定义按钮 / YsTableActionMenuButton。
  *
  * 执行期间：当前命令按钮 loading，其余命令按钮 disabled，避免重复并发执行。
+ *
+ * TableAction.show / enable 在渲染期以 table 为参数求值：
+ * 依赖 table.selectedRows 等状态时，手动组合（不经 YsTablePage）需在状态变化后
+ * 触发一次重渲染（例如 YsTable 的 onSelectionChange + 版本号 state）。
  */
 export interface YsCommandBarProps {
   /** 表级命令列表，每条渲染为一个 antd Button；align 控制左右分组 */
@@ -33,15 +37,15 @@ export function YsCommandBar({ actions, table = null, children }: YsCommandBarPr
   /** 正在执行的命令 name；null 表示空闲 */
   const [running, setRunning] = useState<string | null>(null);
 
-  /** 左侧命令组：align 非 right（含未设置） */
-  const leftActions = useMemo(
-    () => actions.filter((a) => a.align !== "right"),
-    [actions],
+  /** 左侧命令组：align 非 right（含未设置）且 show 未返回 false。
+   *  不用 useMemo：show 依赖 table 内部状态（如 selectedRows），
+   *  缓存会读到上一次渲染时的快照，导致显隐不更新。 */
+  const leftActions = actions.filter(
+    (a) => a.align !== "right" && (!table || a.show?.(table) !== false),
   );
-  /** 右侧命令组：align === right */
-  const rightActions = useMemo(
-    () => actions.filter((a) => a.align === "right"),
-    [actions],
+  /** 右侧命令组：align === right 且 show 未返回 false */
+  const rightActions = actions.filter(
+    (a) => a.align === "right" && (!table || a.show?.(table) !== false),
   );
 
   async function handleActionClick(action: TableAction): Promise<void> {
@@ -55,13 +59,17 @@ export function YsCommandBar({ actions, table = null, children }: YsCommandBarPr
   }
 
   function renderButton(action: TableAction) {
+    /** 执行期间其它命令临时禁用；enable 显式返回 false 时该命令本身不可用 */
+    const disabled =
+      (running !== null && running !== action.name) ||
+      (table != null && action.enable?.(table) === false);
     return (
       <Button
         key={action.name}
         {...toButtonProps(action.type, action.plain)}
         icon={renderIcon(action.icon)}
         loading={running === action.name}
-        disabled={running !== null && running !== action.name}
+        disabled={disabled}
         onClick={() => void handleActionClick(action)}
       >
         {action.desc}

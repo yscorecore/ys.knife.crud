@@ -125,13 +125,10 @@ const tableCommands: TableAction[] = [
         <circle cx="12" cy="12" r="3" />
       </svg>
     ),
+    /** 无选中行时不渲染该命令（演示 TableAction.show） */
+    show: (table) => table.selectedRows.length > 0,
     execute: async (table) => {
-      const n = table.selectedRows.length;
-      if (n === 0) {
-        message.warning("当前未选中任何行");
-        return;
-      }
-      message.info(`当前已跨页选中 ${n} 行`);
+      message.info(`当前已跨页选中 ${table.selectedRows.length} 行`);
     },
   },
   {
@@ -163,13 +160,12 @@ const tableCommands: TableAction[] = [
         <line x1="14" y1="11" x2="14" y2="17" />
       </svg>
     ),
+    /** 无选中行时按钮置灰（演示 TableAction.enable） */
+    enable: (table) => table.selectedRows.length > 0,
     execute: async (table) => {
-      const n = table.selectedRows.length;
-      if (n === 0) {
-        message.warning("请先勾选要删除的行");
-        return;
-      }
-      message.success(`测试命令：批量删除 ${n} 行（演示入口，未真实删除）`);
+      message.success(
+        `测试命令：批量删除 ${table.selectedRows.length} 行（演示入口，未真实删除）`,
+      );
     },
   },
   // 右侧命令组（align: right）：推到命令面板最右端，演示 TableAction.align 用法。
@@ -223,6 +219,14 @@ export default function SwitchableFilterPage({ onBack }: SwitchableFilterPagePro
   const [panel, setPanel] = useState<FilterPanelHandle | null>(null);
   /** 表格实例：ref 回调写入 state，YsCommandBar 挂载后即可拿到非空 table */
   const [table, setTable] = useState<TableApi | null>(null);
+
+  /**
+   * 选中变化版本号：强制重渲染。
+   * YsCommandBar 的 show / enable 在渲染期读 table.selectedRows，
+   * 手动组合 YsCommandBar + YsTable（不经 YsTablePage）时需自行在选中变化后重渲染，
+   * 否则按钮的显隐/禁用状态不会更新。
+   */
+  const [, setSelectionVersion] = useState(0);
 
   const [lastFilterString, setLastFilterString] = useState<string>("");
 
@@ -302,6 +306,7 @@ export default function SwitchableFilterPage({ onBack }: SwitchableFilterPagePro
         dataFun={dataFun}
         pageSize={10}
         showCheckbox
+        onSelectionChange={() => setSelectionVersion((v) => v + 1)}
         loadCustomConfigFun={loadCustomConfigFun}
         saveCustomConfigFun={saveCustomConfigFun}
         exportorFunc={exportorFunc}

@@ -54,6 +54,18 @@ export interface TableAction {
      * 渲染层（commandBar）据此把 actions 拆成左右两组分别渲染。
      */
     align?: "left" | "right",
+    /**
+     * 是否显示该命令；缺省视为显示。参数为当前表格实例，可读取
+     * selectedRows / viewMode / currentPage 等状态；返回 false 时渲染层不渲染（不占位）。
+     * 与 enable 相互独立：不显示就不渲染，无需再关心可用性。
+     */
+    show?(table: TableApi): boolean,
+    /**
+     * 是否可用；缺省视为可用。返回 false 时渲染为 disabled 状态（可点击但不执行由渲染层保证）。
+     * 例：批量删除要求 table.selectedRows.length > 0。
+     * 执行期间渲染层对其它命令的临时禁用与本属性取「或」。
+     */
+    enable?(table: TableApi): boolean,
     /** 执行表级命令。table 为当前表格实例，可调用 reload/refresh 等刷新 */
     execute(table: TableApi): Promise<void>
 }

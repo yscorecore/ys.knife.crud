@@ -28,10 +28,23 @@ const props = defineProps({
   table: { type: Object as PropType<TableApi | null>, default: null },
 });
 
-/** 左侧命令组：align 非 right（含未设置）的命令，与选中提示条、插槽一起流式排列 */
-const leftActions = computed(() => props.actions.filter((a) => a.align !== "right"));
-/** 右侧命令组：align === right 的命令，margin-left:auto 推到最右 */
-const rightActions = computed(() => props.actions.filter((a) => a.align === "right"));
+/** 左侧命令组：align 非 right（含未设置）且 show 未返回 false 的命令 */
+const leftActions = computed(() =>
+  props.actions.filter(
+    (a) => a.align !== "right" && (props.table == null || a.show?.(props.table) !== false),
+  ),
+);
+/** 右侧命令组：align === right 且 show 未返回 false 的命令，margin-left:auto 推到最右 */
+const rightActions = computed(() =>
+  props.actions.filter(
+    (a) => a.align === "right" && (props.table == null || a.show?.(props.table) !== false),
+  ),
+);
+
+/** 不可用：table 就绪且 enable 显式返回 false（table 为 null 时按钮照常渲染、点击被忽略） */
+function isDisabled(action: TableAction): boolean {
+  return props.table != null && action.enable?.(props.table) === false;
+}
 </script>
 
 <template>
@@ -43,6 +56,7 @@ const rightActions = computed(() => props.actions.filter((a) => a.align === "rig
         :key="action.name"
         :type="action.type === 'default' ? undefined : action.type"
         :plain="action.plain"
+        :disabled="isDisabled(action)"
         @click="props.table && action.execute(props.table)"
       >
         <component v-if="action.icon" :is="action.icon" class="yk-command-bar__icon" />
@@ -66,6 +80,7 @@ const rightActions = computed(() => props.actions.filter((a) => a.align === "rig
         :key="action.name"
         :type="action.type === 'default' ? undefined : action.type"
         :plain="action.plain"
+        :disabled="isDisabled(action)"
         @click="props.table && action.execute(props.table)"
       >
         <component v-if="action.icon" :is="action.icon" class="yk-command-bar__icon" />

@@ -75,13 +75,10 @@ export const tableCommands: TableAction[] = [
     name: "viewSelected",
     desc: "查看选中",
     icon: ViewSelectedIcon,
+    /** 无选中行时不渲染该命令（演示 TableAction.show） */
+    show: (table) => table.selectedRows.length > 0,
     execute: async (table) => {
-      const n = table.selectedRows.length;
-      if (n === 0) {
-        ElMessage.warning("当前未选中任何行");
-        return;
-      }
-      ElMessage.info(`当前已跨页选中 ${n} 行`);
+      ElMessage.info(`当前已跨页选中 ${table.selectedRows.length} 行`);
     },
   },
   {
@@ -99,13 +96,10 @@ export const tableCommands: TableAction[] = [
     type: "danger",
     plain: true,
     icon: BatchDeleteIcon,
+    /** 无选中行时按钮置灰（演示 TableAction.enable） */
+    enable: (table) => table.selectedRows.length > 0,
     execute: async (table) => {
-      const n = table.selectedRows.length;
-      if (n === 0) {
-        ElMessage.warning("请先勾选要删除的行");
-        return;
-      }
-      ElMessage.success(`测试命令：批量删除 ${n} 行（演示入口，未真实删除）`);
+      ElMessage.success(`测试命令：批量删除 ${table.selectedRows.length} 行（演示入口，未真实删除）`);
     },
   },
   // 右侧命令组（align: right）：推到命令面板最右端，演示 TableAction.align 用法。
