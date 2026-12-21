@@ -36,6 +36,13 @@ export const SEARCH_ON_CHANGE_TEXT_DEBOUNCE = 500;
 
 export const FilterPanelContext = createContext<FilterPanelApi | null>(null);
 
+/**
+ * 面板级 label 显隐 context（默认 true）：
+ * FilterItemLayout 未显式传 showLabel 时继承该值，便于面板统一隐藏所有条件标签。
+ * 单独用 boolean 值而非塞进 FilterPanelApi，避免切换显隐时影响子项注册 effect 的依赖。
+ */
+export const FilterPanelShowLabelContext = createContext<boolean>(true);
+
 /** 聚合多个 FilterInfo：过滤 null 后 createAnd，全空返回 emptyFilter() */
 function aggregate(apis: FilterItemApi[]): FilterInfo {
   const nonNull = apis

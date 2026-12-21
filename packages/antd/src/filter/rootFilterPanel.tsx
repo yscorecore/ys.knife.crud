@@ -2,7 +2,7 @@
 import { forwardRef, useCallback, useImperativeHandle, useMemo, useRef } from "react";
 import type { ReactNode } from "react";
 import { FilterInfo, emptyFilter } from "@ys-knife-crud/core";
-import { FilterPanelContext, useFilterPanel } from "@ys-knife-crud/react";
+import { FilterPanelContext, FilterPanelShowLabelContext, useFilterPanel } from "@ys-knife-crud/react";
 import type { FilterPanelApi } from "@ys-knife-crud/react";
 import "./rootFilterPanel.css";
 
@@ -17,6 +17,11 @@ export interface RootFilterPanelProps {
    * 其余子项变化立即通知。
    */
   searchOnChange?: boolean;
+  /**
+   * 是否显示子项的 label（默认 true）：经 context 下发给各 FilterItemLayout，
+   * 子项未显式传 showLabel 时继承该值。
+   */
+  showLabel?: boolean;
   /** 子项值变化（notify）后的回调，父面板据此实现 searchOnChange 自动查询 */
   onItemsChange?: () => void;
   children?: ReactNode;
@@ -101,7 +106,9 @@ export const YsRootFilterPanel = forwardRef<RootFilterPanelHandle, RootFilterPan
 
     return (
       <FilterPanelContext.Provider value={contextValue}>
-        {props.children}
+        <FilterPanelShowLabelContext.Provider value={props.showLabel !== false}>
+          {props.children}
+        </FilterPanelShowLabelContext.Provider>
       </FilterPanelContext.Provider>
     );
   },

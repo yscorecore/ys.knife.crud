@@ -8,7 +8,7 @@ import type {
   FilterInfo,
 } from "@ys-knife-crud/core";
 import { emptyFilter } from "@ys-knife-crud/core";
-import { FilterPanelSearchOnChangeKey, useAdvancedFilter } from "@ys-knife-crud/vue";
+import { FilterPanelSearchOnChangeKey, FilterPanelShowLabelKey, useAdvancedFilter } from "@ys-knife-crud/vue";
 import YsAdvancedFilterPanel from "../advancedFilter/advancedFilterPanel.vue";
 import type { SavedQuery } from "../advancedFilter/advancedFilterContext";
 import YsRootFilterPanel from "./rootFilterPanel.vue";
@@ -42,6 +42,12 @@ const props = defineProps({
   showSearch: { type: Boolean, default: true },
   /** 是否渲染内置「重置」按钮，默认 true */
   showReset: { type: Boolean, default: true },
+  /**
+   * 是否显示各查询条件的 label，默认 true。
+   * 为 false 时面板内所有 YsFilterItemLayout 都不渲染 label；
+   * 单个 item 显式传 showLabel 时以自身设置为准。
+   */
+  showLabel: { type: Boolean, default: true },
   /** 查询按钮文案，默认 "查询" */
   searchButtonText: { type: String, default: "查询" },
   /** 重置按钮文案，默认 "重置" */
@@ -119,6 +125,8 @@ const mode = ref<"simple" | "advanced">("simple");
 /* ---- searchOnChange：控件变化立即查询 ---- */
 /** 把「面板是否要求控件变化立即查询」下发给文本类 item（决定是否对输入退化去抖） */
 provide(FilterPanelSearchOnChangeKey, toRef(props, "searchOnChange"));
+/** 面板级 label 显隐：各 FilterItemLayout 未显式传 showLabel 时继承该值 */
+provide(FilterPanelShowLabelKey, toRef(props, "showLabel"));
 
 /** 挂载完成后才允许自动查询：子项注册、默认值初始化引发的聚合变化不算「控件变化」 */
 const ready = ref(false);

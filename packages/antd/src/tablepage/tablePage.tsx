@@ -84,6 +84,8 @@ export interface YsTablePageProps {
   showFilter?: boolean;
   showSearch?: boolean;
   showReset?: boolean;
+  /** 是否显示查询面板中各条件的 label，默认 true；透传给内置 YsFilterPanel */
+  showLabel?: boolean;
   searchButtonText?: string;
   resetButtonText?: string;
   enableAdvancedFilter?: boolean;
@@ -203,6 +205,7 @@ export const YsTablePage = forwardRef<YsTablePageApi, YsTablePageProps>(
       showFilter = true,
       showSearch = true,
       showReset = true,
+      showLabel = true,
       searchButtonText = "查询",
       resetButtonText = "重置",
       enableAdvancedFilter = false,
@@ -498,6 +501,7 @@ export const YsTablePage = forwardRef<YsTablePageApi, YsTablePageProps>(
               ref={filterPanelRef}
               showSearch={showSearch}
             showReset={showReset}
+            showLabel={showLabel}
             searchButtonText={searchButtonText}
             resetButtonText={resetButtonText}
             enableAdvancedFilter={enableAdvancedFilter}

@@ -1,7 +1,7 @@
 <script setup lang="ts">
-import { inject, onBeforeUnmount, onMounted, type PropType } from "vue";
+import { computed, inject, onBeforeUnmount, onMounted, type PropType } from "vue";
 import type { FilterItemApi } from "@ys-knife-crud/core";
-import { FilterPanelKey } from "@ys-knife-crud/vue";
+import { FilterPanelKey, FilterPanelShowLabelKey } from "@ys-knife-crud/vue";
 
 /**
  * YsFilterItemLayout：FilterItem 的统一外壳组件。
@@ -35,6 +35,12 @@ defineOptions({ name: "YsFilterItemLayout" });
 const props = defineProps({
   /** 显示标签（渲染在控件上方，小字号次级颜色） */
   label: { type: String, required: true },
+  /**
+   * 是否渲染 label，默认 true。
+   * 未显式传（undefined）时继承外层 YsFilterPanel 的 showLabel 设置，
+   * 便于面板级统一隐藏所有条件标签；显式传 true/false 时以自身为准。
+   */
+  showLabel: { type: Boolean, default: undefined },
   /** 最小宽度（px），默认 200；daterange 等较宽控件可传 240 */
   minWidth: { type: Number, default: 200 },
   /**
@@ -50,6 +56,11 @@ const props = defineProps({
 const register = inject(FilterPanelKey, null);
 let unregister: (() => void) | null = null;
 
+/* 面板级 showLabel：未在 panel 内使用时为 null，回落到 true */
+const panelShowLabel = inject(FilterPanelShowLabelKey, null);
+/** 自身显式设置优先，其次继承面板设置，最后默认 true */
+const labelVisible = computed(() => props.showLabel ?? panelShowLabel?.value ?? true);
+
 onMounted(() => {
   if (register) unregister = register(props.api);
 });
@@ -61,7 +72,7 @@ onBeforeUnmount(() => {
 
 <template>
   <div class="yk-filter-item" :style="{ minWidth: minWidth + 'px' }">
-    <label class="yk-filter-item__label">{{ label }}</label>
+    <label v-if="labelVisible" class="yk-filter-item__label">{{ label }}</label>
     <div class="yk-filter-item__control">
       <slot />
     </div>

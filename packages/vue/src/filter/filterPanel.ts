@@ -35,6 +35,15 @@ export const FilterPanelSearchOnChangeKey: InjectionKey<Ref<boolean>> = Symbol(
   "YsFilterPanelSearchOnChange",
 );
 
+/**
+ * provide/inject token：Panel provide showLabel 的响应式引用。
+ * 各 FilterItemLayout inject 它，作为「未显式传 showLabel」时的回退值；
+ * 未注入（脱离面板单独使用）时回落 true。
+ */
+export const FilterPanelShowLabelKey: InjectionKey<Ref<boolean>> = Symbol(
+  "YsFilterPanelShowLabel",
+);
+
 export function useFilterPanel() {
   /** 已注册的子 item；响应式 Map，增删后整体替换触发 track */
   const items = ref(new Map<string, FilterItemApi>());

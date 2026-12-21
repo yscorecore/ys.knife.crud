@@ -76,6 +76,8 @@ const props = defineProps({
   /** 是否在操作菜单中渲染内置「排序设置」入口，默认 true；
    *  关掉后能力仍在，外部可经 expose 的 openSortDialog() 打开 */
   showSortSetting: { type: Boolean, default: true },
+  /** 是否显示查询面板中各条件的 label，默认 true；透传给内置 YsFilterPanel */
+  showLabel: { type: Boolean, default: true },
 });
 
 type PagedResult = Awaited<ReturnType<CoreTableProps["dataFun"]>>;
@@ -231,6 +233,7 @@ const tableProps = computed(() => ({
 const filterPanelProps = computed(() => ({
   showSearch: props.showSearch,
   showReset: props.showReset,
+  showLabel: props.showLabel,
   searchButtonText: props.searchButtonText,
   resetButtonText: props.resetButtonText,
   enableAdvancedFilter: props.enableAdvancedFilter,

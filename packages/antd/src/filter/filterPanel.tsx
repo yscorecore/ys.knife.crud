@@ -168,6 +168,12 @@ export interface FilterPanelProps {
   showSearch?: boolean;
   /** 是否渲染内置「重置」按钮，默认 true */
   showReset?: boolean;
+  /**
+   * 是否显示各查询条件的 label，默认 true。
+   * 为 false 时面板内所有 YsFilterItemLayout 都不渲染 label；
+   * 单个 item 显式传 showLabel 时以自身设置为准。
+   */
+  showLabel?: boolean;
   /** 查询按钮文案，默认 "查询" */
   searchButtonText?: string;
   /** 重置按钮文案，默认 "重置" */
@@ -526,6 +532,7 @@ export const YsFilterPanel = forwardRef<FilterPanelHandle, FilterPanelProps>(
               <YsRootFilterPanel
                 ref={rootRef}
                 searchOnChange={searchOnChange}
+                showLabel={props.showLabel !== false}
                 onItemsChange={handleItemsChange}
               >
                 {props.children}

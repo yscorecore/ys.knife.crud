@@ -1,6 +1,6 @@
 import { useRef, useState } from "react";
 import type { ReactNode } from "react";
-import { Button } from "antd";
+import { Button, Switch } from "antd";
 import { Operator, getValueByPath, loadLocalStorageSortConfig, saveLocalStorageSortConfig } from "@ys-knife-crud/core";
 import type { LoadDataFunc, OrderByInfo, TableApi } from "@ys-knife-crud/core";
 import {
@@ -124,6 +124,8 @@ export function TablePageDemo({ onBack }: PageProps) {
   // 依赖 table 的 JSX（如 filterExtra 里的齿轮按钮）必须用 state 驱动：
   // ref.current 的赋值不触发重渲染，直接用 pageRef.current 会一直拿到 null。
   const [table, setTable] = useState<TableApi | null>(null);
+  /** 是否显示查询面板中各条件的 label（透传给 YsTablePage 的 showLabel） */
+  const [showFilterLabel, setShowFilterLabel] = useState(true);
 
   return (
     <PageShell
@@ -132,12 +134,22 @@ export function TablePageDemo({ onBack }: PageProps) {
       onBack={onBack}
     >
       <div style={{ height: "65vh", minHeight: 480 }}>
+        <div style={{ marginBottom: 8 }}>
+          <Switch
+            size="small"
+            checked={showFilterLabel}
+            onChange={setShowFilterLabel}
+            checkedChildren="显示查询标签"
+            unCheckedChildren="隐藏查询标签"
+          />
+        </div>
         <YsTablePage
           ref={pageRef}
           metaFun={metaFun}
           dataFun={dataFun}
           pageSize={10}
           showCheckbox
+          showLabel={showFilterLabel}
           loadSortConfigFun={loadSortConfigFun}
           saveSortConfigFun={saveSortConfigFun}
           onTableApiChange={setTable}

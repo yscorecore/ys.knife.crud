@@ -27,6 +27,8 @@ const pageRef = ref<{
 } | null>(null);
 
 const lastFilterString = ref<string>("");
+/** 是否显示查询面板中各条件的 label（透传给 YsTablePage 的 showLabel） */
+const showFilterLabel = ref<boolean>(true);
 /** 最近一次请求携带的排序（用于演示 orderByObj 链路） */
 const lastOrderBy = ref<string>("");
 
@@ -128,11 +130,20 @@ function onReset(): void {
     hint="YsTablePage 把 YsFilterPanel + YsCommandBar + YsTable 收敛为一个组件，并自动接好 filterPanel 的查询条件到 table 的数据加载：dataFun 用增强签名 (req, filter, signal)，搜索 / 重置时自动回第 1 页重载。commandBar 左侧表级命令 + 内置选中提示条，右侧 align:right 的导出 Excel / 列设置命令（视图切换等见「表格/卡片/列表视图切换」页）。姓名框输入片段（如 User1、5）→ 回车或点查询，表格仅显示匹配行并回第 1 页。"
     @back="$emit('back')"
   >
+    <div class="table-page-demo__switch">
+      <el-switch
+        v-model="showFilterLabel"
+        active-text="显示查询标签"
+        inactive-text="隐藏查询标签"
+      />
+    </div>
+
     <ys-table-page
       ref="pageRef"
       :meta-fun="metaFun"
       :data-fun="dataFun"
       :actions="tableCommands"
+      :show-label="showFilterLabel"
       :load-custom-config-fun="loadCustomConfigFun"
       :save-custom-config-fun="saveCustomConfigFun"
       :load-sort-config-fun="loadSortConfigFun"
@@ -182,6 +193,11 @@ function onReset(): void {
 </template>
 
 <style scoped>
+/* 「隐藏查询标签」开关 */
+.table-page-demo__switch {
+  margin-bottom: 8px;
+}
+
 /* 卡片 / 列表视图的简单内容 */
 .user-card__name {
   font-weight: 600;
