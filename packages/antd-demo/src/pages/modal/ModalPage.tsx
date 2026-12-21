@@ -2,6 +2,12 @@ import { forwardRef, useImperativeHandle, useState } from "react";
 import type { ComponentType, ReactNode } from "react";
 import { Button, Input, message } from "antd";
 import { openDialog, openModal } from "@ys-knife-crud/antd";
+import {
+  openConfirmDialog,
+  openConfirmDeleteDialog,
+  openInputNumberDialog,
+  openInputTextDialog,
+} from "@ys-knife-crud/antd";
 import type { ModalAction } from "@ys-knife-crud/antd";
 
 interface PageProps {
@@ -126,6 +132,67 @@ function openWithDialog(): void {
   });
 }
 
+/** 纯文本确认框：无需自己写内容组件 */
+function openConfirm(): void {
+  openConfirmDialog({
+    title: "发布确认",
+    content: "发布后将立即对所有用户生效。\n确定继续吗？",
+    async onConfirm() {
+      await new Promise((resolve) => setTimeout(resolve, 600));
+      message.success("已发布");
+    },
+  });
+}
+
+/** 删除确认框：标题「删除确认」、按钮「删除」+ danger 均为内置默认值 */
+function openDeleteConfirm(): void {
+  openConfirmDeleteDialog({
+    content: "确定删除用户「Alice」吗？删除后不可恢复。",
+    async onConfirm() {
+      await new Promise((resolve) => setTimeout(resolve, 600));
+      message.success("已删除：Alice");
+    },
+  });
+}
+
+/** 文本输入框：validate 内部 throw，确定流程捕获后 message.error 提示并保持打开 */
+function openInputText(): void {
+  openInputTextDialog({
+    title: "重命名",
+    content: "请输入新的名称（2-12 个字符）",
+    value: "Alice",
+    placeholder: "名称",
+    validate: (name) => {
+      const text = name.trim();
+      if (!text) throw new Error("名称不能为空");
+      if (text.length < 2 || text.length > 12) throw new Error("名称长度需在 2-12 个字符之间");
+    },
+    async onConfirm(name) {
+      await new Promise((resolve) => setTimeout(resolve, 600));
+      message.success(`已重命名为：${name.trim()}`);
+    },
+  });
+}
+
+/** 数字输入框：清空时回调收到 null，validate 可对空值给出提示 */
+function openInputNumber(): void {
+  openInputNumberDialog({
+    title: "调整库存",
+    content: "请输入新的库存数量（0-9999 的整数）",
+    value: 20,
+    min: 0,
+    max: 9999,
+    precision: 0,
+    validate: (quantity) => {
+      if (quantity === null) throw new Error("请输入库存数量");
+    },
+    async onConfirm(quantity) {
+      await new Promise((resolve) => setTimeout(resolve, 600));
+      message.success(`库存已更新为：${quantity}`);
+    },
+  });
+}
+
 function PageShell(props: {
   title: string;
   hint: string;
@@ -149,13 +216,13 @@ function PageShell(props: {
 /**
  * 代码式弹窗演示：openModal 的 actions 由数据驱动，execute 中经
  * handle.getContentInstance() 拿到内容组件实例；openDialog 固定「取消/确定」，
- * onConfirm 返回 false 时阻止关闭。
+ * onConfirm 返回 false 时阻止关闭；确认框 / 输入框系列在其之上预设了常用形态。
  */
 export function ModalPage({ onBack }: PageProps) {
   return (
     <PageShell
-      title="代码式弹窗（openModal / openDialog）"
-      hint="无需在 JSX 中声明 Modal：在事件处理器里直接打开内容组件。内容组件通过 forwardRef 暴露 validate/getData；底部动作经 handle.getContentInstance() 调用，校验失败时不关闭；openDialog 的 onConfirm 返回 false 同样保持打开。"
+      title="代码式弹窗（openModal / openDialog / 确认框 / 输入框）"
+      hint="无需在 JSX 中声明 Modal：在事件处理器里直接打开内容组件。内容组件通过 forwardRef 暴露 validate/getData；底部动作经 handle.getContentInstance() 调用，校验失败时不关闭；openDialog 的 onConfirm 返回 false 同样保持打开。openConfirmDialog / openConfirmDeleteDialog 用纯文本内容快速做确认；openInputTextDialog / openInputNumberDialog 内置输入控件，validate 里 throw Error 即弹出错误提示并保持弹窗打开。"
       onBack={onBack}
     >
       <div style={{ display: "flex", flexWrap: "wrap", gap: 12 }}>
@@ -164,6 +231,16 @@ export function ModalPage({ onBack }: PageProps) {
         </Button>
         <Button type="primary" ghost onClick={openWithDialog}>
           ② openDialog + onConfirm（返回 false 阻止关闭）
+        </Button>
+        <Button onClick={openConfirm}>③ openConfirmDialog（纯文本确认）</Button>
+        <Button danger onClick={openDeleteConfirm}>
+          ④ openConfirmDeleteDialog（删除确认）
+        </Button>
+        <Button type="dashed" onClick={openInputText}>
+          ⑤ openInputTextDialog（文本输入 + 校验）
+        </Button>
+        <Button type="dashed" onClick={openInputNumber}>
+          ⑥ openInputNumberDialog（数字输入 + 校验）
         </Button>
       </div>
     </PageShell>

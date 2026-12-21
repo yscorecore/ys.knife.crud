@@ -21,6 +21,8 @@ import YsImportExcel from "./importExcel/importExcel.vue";
 import YsInfiniteList from "./table/infiniteList.vue";
 import { openModal, setDefaultModalAppContext } from "./modal/openModal";
 import { openDialog } from "./modal/openDialog";
+import { openConfirmDialog, openConfirmDeleteDialog } from "./modal/openConfirmDialog";
+import { openInputTextDialog, openInputNumberDialog } from "./modal/openInputDialog";
 
 export {
   YsTable,
@@ -46,9 +48,15 @@ export {
   // 代码式弹窗服务：openModal({ component, props }) 直接挂载任意 SFC 到弹窗
   openModal,
   openDialog,
+  openConfirmDialog,
+  openConfirmDeleteDialog,
+  openInputTextDialog,
+  openInputNumberDialog,
 };
 
 export type { ModalOptions, ModalHandle, ModalAction, DialogOptions } from "@ys-knife-crud/vue";
+export type { ConfirmDialogOptions, ConfirmDeleteDialogOptions } from "./modal/openConfirmDialog";
+export type { InputTextDialogOptions, InputNumberDialogOptions } from "./modal/openInputDialog";
 
 // 枚举 FilterItem 的选项数组:EnumOption[],同步传入。
 // 类型与工厂函数(EnumOption/EnumOptionsSource/fromOptions/.../createEnumLabelMap/enumLabel)

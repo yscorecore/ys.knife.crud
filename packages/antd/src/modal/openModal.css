@@ -30,6 +30,20 @@
   vertical-align: -2px;
 }
 
+/* openConfirmDialog 的纯文本正文：保留换行，长串可断行 */
+.yk-modal__confirm-content {
+  line-height: 1.6;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+/* 输入类确认框：提示文本 + 输入控件纵向排列 */
+.yk-modal__input-dialog {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
 /* 固定高度模式：height 由内联 CSS 变量 --yk-modal-height 传入（每个弹窗可不同）。
    .ant-modal-content 设为 flex column，body 区 flex:1 + overflow:auto，
    内容超出时在弹窗内纵向滚动，不会撑大弹窗。 */

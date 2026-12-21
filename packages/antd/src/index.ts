@@ -26,6 +26,8 @@ import { YsAdvancedConditionGroup } from "./advancedFilter/advancedConditionGrou
 import { YsImportExcel } from "./importExcel/importExcel";
 import { openModal } from "./modal/openModal";
 import { openDialog } from "./modal/openDialog";
+import { openConfirmDialog, openConfirmDeleteDialog } from "./modal/openConfirmDialog";
+import { openInputTextDialog, openInputNumberDialog } from "./modal/openInputDialog";
 
 export {
   YsTable,
@@ -51,6 +53,10 @@ export {
   // 代码式弹窗服务
   openModal,
   openDialog,
+  openConfirmDialog,
+  openConfirmDeleteDialog,
+  openInputTextDialog,
+  openInputNumberDialog,
 };
 
 // ---------------- 组件 props / 暴露 API 类型 ----------------
@@ -86,6 +92,8 @@ export type { YsExportExcelDialogProps } from "./table/exportExcelDialog";
 
 // 代码式弹窗契约（与 react 包一致）
 export type { ModalOptions, ModalHandle, ModalAction, DialogOptions } from "@ys-knife-crud/react";
+export type { ConfirmDialogOptions, ConfirmDeleteDialogOptions } from "./modal/openConfirmDialog";
+export type { InputTextDialogOptions, InputNumberDialogOptions } from "./modal/openInputDialog";
 
 // 高级查询面板的已存查询预设类型（quickQueries / savedQueries 用）
 export type { SavedQuery } from "./advancedFilter/advancedFilterContext";

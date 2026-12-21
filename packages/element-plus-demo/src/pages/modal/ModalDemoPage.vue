@@ -1,5 +1,13 @@
 <script setup lang="ts">
-import { openModal, openDialog, type ModalAction } from "@ys-knife-crud/element-plus";
+import {
+  openModal,
+  openDialog,
+  openConfirmDialog,
+  openConfirmDeleteDialog,
+  openInputTextDialog,
+  openInputNumberDialog,
+  type ModalAction,
+} from "@ys-knife-crud/element-plus";
 import { ElMessage } from "element-plus";
 import DemoPageLayout from "../shared/DemoPageLayout.vue";
 import UserEditForm from "./UserEditForm.vue";
@@ -149,6 +157,69 @@ function openDialogWithImportExcel(): void {
     maximizable: true,
   });
 }
+
+/* ---------------- 确认框 / 输入框系列（在 openDialog 之上的预设形态） ---------------- */
+
+/** 纯文本确认框：无需自己写内容组件 */
+function openConfirm(): void {
+  openConfirmDialog({
+    title: "发布确认",
+    content: "发布后将立即对所有用户生效。\n确定继续吗？",
+    onConfirm: async () => {
+      await new Promise((r) => setTimeout(r, 600));
+      ElMessage.success("已发布");
+    },
+  });
+}
+
+/** 删除确认框：标题「删除确认」、按钮「删除」+ danger 均为内置默认值 */
+function openDeleteConfirm(): void {
+  openConfirmDeleteDialog({
+    content: "确定删除用户「Alice」吗？删除后不可恢复。",
+    onConfirm: async () => {
+      await new Promise((r) => setTimeout(r, 600));
+      ElMessage.success("已删除：Alice");
+    },
+  });
+}
+
+/** 文本输入框：validate 内部 throw，确定流程捕获后 ElMessage.error 提示并保持打开 */
+function openInputText(): void {
+  openInputTextDialog({
+    title: "重命名",
+    content: "请输入新的名称（2-12 个字符）",
+    value: "Alice",
+    placeholder: "名称",
+    validate: (name) => {
+      const text = name.trim();
+      if (!text) throw new Error("名称不能为空");
+      if (text.length < 2 || text.length > 12) throw new Error("名称长度需在 2-12 个字符之间");
+    },
+    onConfirm: async (name) => {
+      await new Promise((r) => setTimeout(r, 600));
+      ElMessage.success(`已重命名为：${name.trim()}`);
+    },
+  });
+}
+
+/** 数字输入框：清空时回调收到 null，validate 可对空值给出提示 */
+function openInputNumber(): void {
+  openInputNumberDialog({
+    title: "调整库存",
+    content: "请输入新的库存数量（0-9999 的整数）",
+    value: 20,
+    min: 0,
+    max: 9999,
+    precision: 0,
+    validate: (quantity) => {
+      if (quantity === null) throw new Error("请输入库存数量");
+    },
+    onConfirm: async (quantity) => {
+      await new Promise((r) => setTimeout(r, 600));
+      ElMessage.success(`库存已更新为：${quantity}`);
+    },
+  });
+}
 </script>
 
 <template>
@@ -181,6 +252,18 @@ function openDialogWithImportExcel(): void {
       </el-button>
       <el-button type="success" @click="openDialogWithImportExcel">
         ⑧ openDialog 内嵌 YsImportExcel
+      </el-button>
+      <el-button @click="openConfirm">
+        ⑨ openConfirmDialog（纯文本确认）
+      </el-button>
+      <el-button type="danger" @click="openDeleteConfirm">
+        ⑩ openConfirmDeleteDialog（删除确认）
+      </el-button>
+      <el-button type="primary" plain @click="openInputText">
+        ⑪ openInputTextDialog（文本输入 + 校验）
+      </el-button>
+      <el-button type="primary" plain @click="openInputNumber">
+        ⑫ openInputNumberDialog（数字输入 + 校验）
       </el-button>
       <el-alert
         class="demo-modal-tip"
