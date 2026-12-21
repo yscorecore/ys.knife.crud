@@ -618,6 +618,20 @@ export const YsTable = forwardRef<TableApi, YsTableProps>(function YsTable(props
   const slotNamesRef = useRef<string[]>(slotNames);
   slotNamesRef.current = slotNames;
 
+  /** TableApi.subscribe 的监听器集合 */
+  const listenersRef = useRef<Set<() => void>>(new Set());
+  const subscribe = useCallback((listener: () => void): (() => void) => {
+    listenersRef.current.add(listener);
+    return () => {
+      listenersRef.current.delete(listener);
+    };
+  }, []);
+  /** 视图 / 选择列状态变化后通知订阅者：放在 effect 里，确保 getter 已读到新值，
+   *  这样视图切换、选择行开关等外部控件才能跟内置操作菜单的变化保持同步 */
+  useEffect(() => {
+    listenersRef.current.forEach((listener) => listener());
+  }, [currentViewMode, currentShowCheckbox]);
+
   const tableApi: TableApi = {
     get meta() {
       return metaRef.current;
@@ -662,6 +676,7 @@ export const YsTable = forwardRef<TableApi, YsTableProps>(function YsTable(props
     openConfigDialog,
     openExportDialog,
     openCollectDialog,
+    subscribe,
   };
 
   /**

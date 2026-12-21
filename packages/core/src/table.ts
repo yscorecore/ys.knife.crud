@@ -197,6 +197,13 @@ export interface TableApi {
      * collectorFunc 为收集完成回调（必填）；其余收集参数经 options 传入。
      */
     openCollectDialog(collectorFunc: CollectorFunc, options?: CollectOpenOptions): void
+    /**
+     * 订阅表格状态变化（视图模式 / 选择列显隐），返回取消订阅函数。
+     * 供 React 等「非响应式」实现使用：外部控件（视图切换、选择行开关等）在
+     * 表格状态被其它入口（如内置操作菜单）改变后据此重渲染、读取最新 getter。
+     * 可选——Vue 等响应式实现无需提供；未提供时调用方只能在自身交互后刷新。
+     */
+    subscribe?(listener: () => void): () => void
 }
 
 /** openCollectDialog 的调用参数（不含收集回调，回调单独作为第一个参数传入） */

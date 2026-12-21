@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useSyncExternalStore, useState } from "react";
 import { Button } from "antd";
 import type { TableApi, ViewMode } from "@ys-knife-crud/core";
 
@@ -43,16 +43,23 @@ function availableModes(table: TableApi): ViewMode[] {
 
 export function YsViewModeSwitch(props: YsViewModeSwitchProps) {
   const { table = null, size = "small", tableText = "表格", cardText = "卡片", listText = "列表" } = props;
-  /** 本地记录点击后的视图：TableApi 是命令式句柄，点击后需本组件自己重渲染才能高亮，
-   *  table 实例变化（切换页面）时清空，回落到 table.viewMode */
-  const [localMode, setLocalMode] = useState<ViewMode | null>(null);
-  useEffect(() => setLocalMode(null), [table]);
+
+  /** 订阅表格状态：视图被其它入口（如内置操作菜单）切换后，本组件随即重渲染。
+   *  不在组件内缓存视图值——TableApi 是命令式句柄，缓存会读到过期快照。 */
+  const subscribe = useCallback(
+    (onStoreChange: () => void): (() => void) =>
+      table?.subscribe?.(onStoreChange) ?? (() => {}),
+    [table],
+  );
+  /** 当前视图直接取 TableApi.viewMode：订阅回调与自身点击都会重新取值 */
+  const current = useSyncExternalStore<ViewMode>(subscribe, () => table?.viewMode ?? "table");
+  /** 兜底重渲染：TableApi 未实现 subscribe 时，点击后靠它刷新高亮 */
+  const [, forceRender] = useState(0);
 
   if (!table) return null;
   const modes = availableModes(table);
   if (modes.length <= 1) return null;
 
-  const current = localMode ?? table.viewMode;
   const labelOf = (mode: ViewMode): string =>
     mode === "table" ? tableText : mode === "card" ? cardText : listText;
 
@@ -64,8 +71,8 @@ export function YsViewModeSwitch(props: YsViewModeSwitchProps) {
           size={ANTD_SIZE[size]}
           type={current === mode ? "primary" : "default"}
           onClick={() => {
-            setLocalMode(mode);
             table.setViewMode(mode);
+            forceRender((v) => v + 1);
           }}
         >
           {labelOf(mode)}

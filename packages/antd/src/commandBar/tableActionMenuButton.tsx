@@ -151,8 +151,7 @@ export const YsTableActionMenuButton = forwardRef<
   const [, bump] = useReducer((x: number) => x + 1, 0);
 
   function onCommand(command: string): void {
-    switch (command) {
-      case "refresh":
+    switch (command) {      case "refresh":
         table.refresh();
         break;
       case "config":
@@ -183,6 +182,8 @@ export const YsTableActionMenuButton = forwardRef<
         table.setStickyHeader(!table.stickyHeader);
         break;
     }
+    /** 执行后立即重算菜单：勾选标记与外部控件（视图切换 / 选择行开关）保持同步 */
+    bump();
   }
 
   /** 是否提供卡片 / 列表插槽：都没有时整个「视图切换」分组（含其后的分隔线）都不渲染 */
