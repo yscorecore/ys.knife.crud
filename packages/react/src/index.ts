@@ -30,6 +30,7 @@ export * from "./filter/multiTextFilterItem";
 export * from "./filter/dateFilterItem";
 export * from "./filter/dateRangeFilterItem";
 export * from "./filter/enumFilterItem";
+export * from "./filter/presetFilterItem";
 export * from "./filter/boolFilterItem";
 
 // ---------------- 高级查询（advancedFilter） ----------------

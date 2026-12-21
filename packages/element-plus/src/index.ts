@@ -11,6 +11,7 @@ import YsDateFilterItem from "./filter/dateFilterItem.vue";
 import YsDateRangeFilterItem from "./filter/dateRangeFilterItem.vue";
 import YsEnumFilterItem from "./filter/enumFilterItem.vue";
 import YsBoolFilterItem from "./filter/boolFilterItem.vue";
+import YsPresetFilterItem from "./filter/presetFilterItem.vue";
 import YsFilterItemLayout from "./filter/filterItemLayout.vue";
 import YsAdvancedFilterPanel from "./advancedFilter/advancedFilterPanel.vue";
 import YsAdvancedValueEditor from "./advancedFilter/advancedValueEditor.vue";
@@ -41,6 +42,7 @@ export {
   YsDateRangeFilterItem,
   YsEnumFilterItem,
   YsBoolFilterItem,
+  YsPresetFilterItem,
   YsFilterItemLayout,
   YsAdvancedFilterPanel,
   YsAdvancedValueEditor,
@@ -87,6 +89,7 @@ export type YsDateFilterItemProps = InstanceType<typeof YsDateFilterItem>["$prop
 export type YsDateRangeFilterItemProps = InstanceType<typeof YsDateRangeFilterItem>["$props"];
 export type YsEnumFilterItemProps = InstanceType<typeof YsEnumFilterItem>["$props"];
 export type YsBoolFilterItemProps = InstanceType<typeof YsBoolFilterItem>["$props"];
+export type YsPresetFilterItemProps = InstanceType<typeof YsPresetFilterItem>["$props"];
 export type YsFilterItemLayoutProps = InstanceType<typeof YsFilterItemLayout>["$props"];
 export type YsAdvancedFilterPanelProps = InstanceType<typeof YsAdvancedFilterPanel>["$props"];
 export type YsAdvancedValueEditorProps = InstanceType<typeof YsAdvancedValueEditor>["$props"];
@@ -122,6 +125,7 @@ const YsCrudElementPlus: Plugin = {
     app.component("YsDateRangeFilterItem", YsDateRangeFilterItem);
     app.component("YsEnumFilterItem", YsEnumFilterItem);
     app.component("YsBoolFilterItem", YsBoolFilterItem);
+    app.component("YsPresetFilterItem", YsPresetFilterItem);
     app.component("YsFilterItemLayout", YsFilterItemLayout);
     app.component("YsAdvancedFilterPanel", YsAdvancedFilterPanel);
     app.component("YsAdvancedValueEditor", YsAdvancedValueEditor);

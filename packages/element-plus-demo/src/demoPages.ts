@@ -34,6 +34,7 @@ import AdvancedFilterPanelPage from "./pages/filter/AdvancedFilterPanelPage.vue"
 import SwitchableFilterPage from "./pages/filter/SwitchableFilterPage.vue";
 import SingleLineFilterPage from "./pages/filter/SingleLineFilterPage.vue";
 import MultiTextFilterPage from "./pages/filter/MultiTextFilterPage.vue";
+import PresetFilterPage from "./pages/filter/PresetFilterPage.vue";
 import TablePageDemo from "./pages/tablePage/TablePageDemo.vue";
 import TablePageFillHeightDemo from "./pages/tablePage/TablePageFillHeightDemo.vue";
 import TablePageFilterExtraDemo from "./pages/tablePage/TablePageFilterExtraDemo.vue";
@@ -202,6 +203,11 @@ export const demoPages = [
     id: "filter-multi-text",
     label: "多字段模糊查询（名称或代码）",
     component: MultiTextFilterPage,
+  },
+  {
+    id: "filter-preset",
+    label: "标签式预设条件筛选（文字 + FilterInfo，资料中心列表）",
+    component: PresetFilterPage,
   },
   {
     id: "table-page",

@@ -30,7 +30,7 @@ export interface ConfirmDialogOptions {
  *  用 forwardRef 包裹是为了接收 openModal 注入的 ref，避免 React 报
  *  「Function components cannot be given refs」告警。 */
 const ConfirmDialogContent = forwardRef<unknown, Record<string, unknown>>(
-  function ConfirmDialogContent(props): ReactElement {
+  function ConfirmDialogContent(props, _ref): ReactElement {
     return <div className="yk-modal__confirm-content">{String(props.content ?? "")}</div>;
   },
 );
