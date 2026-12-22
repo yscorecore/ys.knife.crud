@@ -61,6 +61,10 @@ const props = defineProps({
   resetButtonText: { type: String, default: "重置" },
   /** 是否渲染内置「保存」按钮，默认 true */
   showSaveQuery: { type: Boolean, default: true },
+  /** 条件区最大显示行数（约按「控件高度 + 行间距」换算），默认 4；
+   *  超出后条件区内部出现垂直滚动条，底部查询/重置/保存按钮始终可见；
+   *  传 null 或非正数表示不限制高度 */
+  maxRows: { type: Number as PropType<number | null>, default: 4 },
   /** 已存查询列表（v-model:saved-queries），不传则用内部状态 */
   savedQueries: {
     type: Array as PropType<SavedQuery[]>,
@@ -79,6 +83,13 @@ const emit = defineEmits<{
 
 const advApi = useAdvancedFilter(props);
 const { rootGroup, fieldTypeOf, filter: filterInfo, reset, restoreGroup } = advApi;
+
+/** 单行条件的高度估算：控件 32px + 行间距 12px，仅用于换算 maxRows */
+const ROW_HEIGHT = 44;
+/** 条件区最大高度：默认 4 行，避免条件变多时不断挤占下方表格区域 */
+const bodyMaxHeight = computed<number | undefined>(() =>
+  props.maxRows && props.maxRows > 0 ? props.maxRows * ROW_HEIGHT : undefined,
+);
 
 /* ---- enum 选项按需加载：字段被选中且类型为 enum 时加载对应数据源一次 ---- */
 const optionsMap = ref<Record<string, EnumOption[]>>({});
@@ -250,7 +261,12 @@ defineExpose({
 
 <template>
   <div class="yk-advanced-filter" @keydown.enter="onSearch">
-    <YsAdvancedConditionGroup :group="rootGroup" :level="0" />
+    <div
+      class="yk-advanced-filter__body"
+      :style="bodyMaxHeight ? { maxHeight: `${bodyMaxHeight}px` } : undefined"
+    >
+      <YsAdvancedConditionGroup :group="rootGroup" :level="0" />
+    </div>
 
     <div
       v-if="showSearch || showReset || showSaveQuery"
@@ -313,6 +329,12 @@ defineExpose({
   background: var(--el-bg-color, #fff);
   border: 1px solid var(--el-border-color, #dcdfe6);
   border-radius: 4px;
+}
+
+/* 条件区：超过最大高度后在内部滚动，底部操作按钮保持常驻可见 */
+.yk-advanced-filter__body {
+  overflow-y: auto;
+  overflow-x: hidden;
 }
 
 .yk-advanced-filter__actions {

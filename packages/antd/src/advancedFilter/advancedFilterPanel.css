@@ -9,6 +9,12 @@
   border-radius: 6px;
 }
 
+/* 条件区：超过最大高度后在内部滚动，底部操作按钮保持常驻可见 */
+.yk-advanced-filter__body {
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+
 .yk-advanced-filter__actions {
   display: flex;
   justify-content: flex-end;

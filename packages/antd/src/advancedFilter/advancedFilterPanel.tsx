@@ -21,6 +21,11 @@ import { ADVANCED_FILTER_CONTEXT } from "./advancedFilterContext";
 import type { AdvancedFilterContext, SavedQuery } from "./advancedFilterContext";
 import "./advancedFilterPanel.css";
 
+/** 单行条件的高度估算：控件 32px + 行间距 12px（antd 默认控件尺寸），仅用于换算 maxRows */
+const ROW_HEIGHT = 44;
+/** 条件区默认最多显示的行数，超出出现垂直滚动条 */
+const DEFAULT_MAX_ROWS = 4;
+
 export interface AdvancedFilterPanelProps {
   /** 可供查询的字段列表（通常直接传 Meta.columns）。
    *  showForDisplay === false 或 ignoreFilter === true 的列会从字段下拉中隐藏；
@@ -36,6 +41,10 @@ export interface AdvancedFilterPanelProps {
   resetButtonText?: string;
   /** 是否渲染内置「保存」按钮，默认 true */
   showSaveQuery?: boolean;
+  /** 条件区最大显示行数（约按「控件高度 + 行间距」换算），默认 4；
+   *  超出后条件区内部出现垂直滚动条，底部查询/重置/保存按钮始终可见；
+   *  传 null 或非正数表示不限制高度 */
+  maxRows?: number | null;
   /** 已存查询列表；不传则用内部状态 */
   savedQueries?: SavedQuery[];
   /** 查询回调（替代 Vue 的 search 事件） */
@@ -91,6 +100,9 @@ export const YsAdvancedFilterPanel = forwardRef<
   const searchButtonText = props.searchButtonText ?? "查询";
   const resetButtonText = props.resetButtonText ?? "重置";
   const showSaveQuery = props.showSaveQuery ?? true;
+  /** 条件区最大高度：默认 4 行，避免条件变多时不断挤占下方表格区域 */
+  const maxRows = props.maxRows === undefined ? DEFAULT_MAX_ROWS : props.maxRows;
+  const bodyMaxHeight = maxRows && maxRows > 0 ? maxRows * ROW_HEIGHT : undefined;
 
   const advApi = useAdvancedFilter({ columns: props.columns });
   const { rootGroup, fieldTypeOf, reset } = advApi;
@@ -259,7 +271,12 @@ export const YsAdvancedFilterPanel = forwardRef<
           if (e.key === "Enter") onSearch();
         }}
       >
-        <YsAdvancedConditionGroup group={rootGroup} level={0} />
+        <div
+          className="yk-advanced-filter__body"
+          style={bodyMaxHeight ? { maxHeight: bodyMaxHeight } : undefined}
+        >
+          <YsAdvancedConditionGroup group={rootGroup} level={0} />
+        </div>
 
         {(showSearch || showReset || showSaveQuery) && (
           <div className="yk-advanced-filter__actions">
