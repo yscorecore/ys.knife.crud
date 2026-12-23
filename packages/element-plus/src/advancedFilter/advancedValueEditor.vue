@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, type PropType } from "vue";
-import type { AdvancedFieldType, AdvancedOperator, EnumOption } from "@ys-knife-crud/core";
+import type { AdvancedFieldType, AdvancedOperator, EnumOption, SelectFilterOption } from "@ys-knife-crud/core";
 import dayjs from "dayjs";
 import {
   RELATIVE_DATE_PRESETS,
@@ -40,6 +40,7 @@ const props = defineProps({
   modelValue: { type: null, required: false, default: null },
   /** enum 类型的可选项（父组件按字段数据源异步加载后传入） */
   options: { type: Array as PropType<EnumOption[]>, default: () => [] },
+  selectOptions: { type: Array as PropType<SelectFilterOption[]>, default: () => [] },
   /** enum 选项加载中（el-select loading） */
   optionsLoading: { type: Boolean, default: false },
   /** 日期展示格式（日期库 pattern）。可直接传 .NET 复合格式串，内部会归一化 */
@@ -206,7 +207,16 @@ function applyRecentDays(): void {
 </script>
 
 <template>
-  <div v-if="fieldType === 'date' && isRelativeDateOperator(op)" class="yk-advanced-value-editor yk-advanced-value-editor--relative">
+  <el-select
+    v-if="fieldType === 'select'"
+    :model-value="typeof modelValue === 'number' ? modelValue : undefined"
+    placeholder="请选择"
+    clearable
+    @update:model-value="emit('update:modelValue', $event ?? null)"
+  >
+    <el-option v-for="(opt, index) in selectOptions" :key="index" :label="opt.label" :value="index" />
+  </el-select>
+  <div v-else-if="fieldType === 'date' && isRelativeDateOperator(op)" class="yk-advanced-value-editor yk-advanced-value-editor--relative">
     <el-select :model-value="relativeValue.preset" aria-label="相对日期" placeholder="选择相对日期"
       style="width: 130px" @update:model-value="changeRelativePreset">
       <el-option v-for="option in RELATIVE_DATE_PRESETS" :key="option.value" :label="option.label" :value="option.value" />

@@ -1,7 +1,7 @@
 import { useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { Button } from "antd";
-import { Operator, patchColumnList } from "@ys-knife-crud/core";
+import { Operator, patchColumnList, con, filter, FilterInfo, type Column } from "@ys-knife-crud/core";
 import {
   YsFilterPanel,
   YsAdvancedFilterPanel,
@@ -18,7 +18,7 @@ interface PageProps {
 
 /** 声明了 enumOptionsSource 的列在高级查询中按 enum 渲染（优先级高于 dataTypeName）。
  *  id 叠加 ignoreFilter: true：列仍正常展示，但不会进入高级查询的字段下拉。 */
-const advancedColumns = patchColumnList([...meta.columns, { propertyPath: "createdAt", displayName: "创建时间", dataTypeName: "date", displayFormat: "{0:yyyy-MM-dd}" }], (col) => {
+const baseAdvancedColumns = patchColumnList([...meta.columns, { propertyPath: "createdAt", displayName: "创建时间", dataTypeName: "date", displayFormat: "{0:yyyy-MM-dd}" }], (col) => {
   if (col.propertyPath === "name") {
     return {
       ...col,
@@ -33,6 +33,26 @@ const advancedColumns = patchColumnList([...meta.columns, { propertyPath: "creat
     return { ...col, ignoreFilter: true };
   }
 });
+
+const advancedColumns: Column[] = [
+  {
+    propertyPath: "quickFilter",
+    displayName: "自定义快捷条件",
+    enumOptionsSource: [{ label: "普通枚举（应被忽略）", value: 1 }],
+    selectOptionsSource: [
+      { label: "在职员工", filter: filter("status", Operator.Equals, con(1)) },
+      { label: "在职且已启用", filter: FilterInfo.createAnd(
+        filter("status", Operator.Equals, con(1)),
+        filter("enabled", Operator.Equals, con(true as unknown as string)),
+      ) },
+      { label: "离职或归档", filter: FilterInfo.createOr(
+        filter("status", Operator.Equals, con(2)),
+        filter("status", Operator.Equals, con(4)),
+      ) },
+    ],
+  },
+  ...baseAdvancedColumns,
+];
 
 const savedQueriesKey = "ys-knife-crud:antd:relative-date-demo";
 function loadSavedQueries(): SavedQuery[] {
@@ -95,6 +115,7 @@ export function AdvancedFilterPage({ onBack }: PageProps) {
       hint="advancedColumns 由 demoData 的 meta.columns 经 patchColumnList 叠加而来：name 声明 enumOptionsSource 后按 enum 渲染；id 叠加 ignoreFilter:true 后不会出现在字段下拉中（列本身仍正常展示）。高级模式下用户可自行增删条件行并任意嵌套 AND/OR，未填值的叶子与空组聚合时自动跳过。"
       onBack={onBack}
     >
+      <p>演示自定义下拉：选择「自定义快捷条件」，再选择一项并点击查询。该列同时配置两种数据源，优先使用 selectOptionsSource。</p>
       <p>选择「创建时间 → 在指定范围内／不在指定范围内」。保存后刷新页面仍可回显范围类型和天数，具体日期在点击查询时计算。</p>
       <h2 style={{ fontSize: 16, margin: "0 0 8px" }}>① YsFilterPanel + enableAdvancedFilter</h2>
       <YsFilterPanel

@@ -1,3 +1,4 @@
+import type { SelectFilterOption } from "./filter";
 import type { EnumOptionsSource } from "./enumOptionsSource";
 
 /** 列内容对齐方式：与 antd / element-plus 的 align 取值一致 */
@@ -64,6 +65,8 @@ export interface Column {
    * 后端返回的原始列元数据通常不带此字段。
    */
   enumOptionsSource?: EnumOptionsSource;
+  /** 高级查询的自定义条件选项。存在时优先于 enumOptionsSource。 */
+  selectOptionsSource?: SelectFilterOption[];
   /** 显示顺序权重；缺省按 columns 数组中的顺序 */
   displayOrder?: number;
   dataSource?: unknown | null;

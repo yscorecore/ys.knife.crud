@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, toRef, watch, type PropType } from "vue";
+import { computed, onBeforeUnmount, onMounted, ref, shallowRef, toRef, watch, type PropType } from "vue";
 import type {
   Column,
   ExportApiFunc,
@@ -127,7 +127,7 @@ const totalCount = ref(0);
 const totalKnown = ref(false);
 
 /** 元数据（metaFun 可选；加载失败视为无 meta，导出退化到行字段并集） */
-const meta = ref<Meta | null>(null);
+const meta = shallowRef<Meta | null>(null);
 
 async function loadMeta(): Promise<void> {
   if (!props.metaFun) {

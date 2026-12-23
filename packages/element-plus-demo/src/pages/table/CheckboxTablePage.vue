@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref } from "vue";
+import { ref, shallowRef } from "vue";
 import { constData, type TableApi } from "@ys-knife-crud/core";
 import { YsTable } from "@ys-knife-crud/element-plus";
 import DemoPageLayout from "../shared/DemoPageLayout.vue";
@@ -13,7 +13,7 @@ defineEmits<{
 const dataFun = constData(manyRows);
 
 // ref 直接用 core 的输出契约 TableApi 类型化，不依赖组件 SFC 的 InstanceType
-const tableRef = ref<TableApi | null>(null);
+const tableRef = shallowRef<TableApi | null>(null);
 const { showSelection } = useSelectionViewer(tableRef);
 </script>
 

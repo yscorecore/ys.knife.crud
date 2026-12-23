@@ -14,6 +14,7 @@ import type {
   AdvancedFieldType,
   AdvancedOperator,
   EnumOption,
+  SelectFilterOption,
 } from "@ys-knife-crud/core";
 import "./advancedValueEditor.css";
 
@@ -26,6 +27,7 @@ export interface AdvancedValueEditorProps {
   value: unknown;
   /** enum 类型的可选项（父组件按字段数据源异步加载后传入） */
   options?: EnumOption[];
+  selectOptions?: SelectFilterOption[];
   /** enum 选项加载中 */
   optionsLoading?: boolean;
   /** 日期展示格式（日期库 pattern）。可直接传 .NET 复合格式串，内部会归一化 */
@@ -108,7 +110,16 @@ export function YsAdvancedValueEditor(props: AdvancedValueEditorProps) {
 
   let editor: ReactNode;
 
-  if (props.fieldType === "date" && isRelativeDateOperator(props.op)) {
+  if (props.fieldType === "select") {
+    editor = <Select<number>
+      style={{ width: "100%" }}
+      value={typeof raw === "number" ? raw : undefined}
+      options={(props.selectOptions ?? []).map((opt, index) => ({ label: opt.label, value: index }))}
+      onChange={v => emit(v ?? null)}
+      placeholder="请选择"
+      allowClear
+    />;
+  } else if (props.fieldType === "date" && isRelativeDateOperator(props.op)) {
     const relative = raw && typeof raw === "object" ? raw as { preset?: string; days?: number } : {};
     editor = (
       <div className="yk-advanced-value-editor__relative">

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref } from "vue";
+import { ref, shallowRef } from "vue";
 import { constData, type TableApi } from "@ys-knife-crud/core";
 import { YsTable } from "@ys-knife-crud/element-plus";
 import { createExcelJsExportApiFunc } from "@ys-knife-crud/export-exceljs";
@@ -13,7 +13,7 @@ defineEmits<{
 
 const dataFun = constData(manyRows);
 
-const tableRef = ref<TableApi | null>(null);
+const tableRef = shallowRef<TableApi | null>(null);
 const { showSelection } = useSelectionViewer(tableRef);
 
 // 真实导出实现（ExcelJS）：Table 缺省用 core 的控制台假实现（只打日志不产出文件），

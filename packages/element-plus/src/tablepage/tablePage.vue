@@ -103,7 +103,7 @@ const emit = defineEmits<{
 // 导致 .value 退化成仅含公开方法的形状，无法再赋给 dataFun 的 FilterInfo 形参。
 // shallowRef 不深解包，.value 保持完整的 FilterInfo 类型。
 const currentFilter = shallowRef<FilterInfo>(emptyFilter());
-const tableRef = ref<TableApi | null>(null);
+const tableRef = shallowRef<TableApi | null>(null);
 const filterPanelRef = ref<{
   /** 面板聚合后的当前条件（defineExpose 经 proxyRefs 已解包为 FilterInfo） */
   filter: FilterInfo;

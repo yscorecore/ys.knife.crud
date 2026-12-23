@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, toRef, useSlots, watch, type PropType, type Ref } from "vue";
+import { computed, onBeforeUnmount, onMounted, ref, shallowRef, toRef, useSlots, watch, type PropType, type Ref } from "vue";
 import type {
   Action,
   CollectOpenOptions,
@@ -158,7 +158,7 @@ const rowActionsProps = {
 const { actions, actionsLoading, loadActions } = useRowActions(rowActionsProps);
 
 /** 列设置对话框实例引用（经 defineExpose 暴露 columns/defaultPageSize/updateDefaultPageSize/loadCustomConfigs/customConfigLoading/openDialog） */
-const configDialogRef = ref<{
+const configDialogRef = shallowRef<{
   columns: Column[];
   /** 当前用户默认分页大小（加载到保存值时回写；undefined 表示未保存过分页大小） */
   defaultPageSize: number | undefined;

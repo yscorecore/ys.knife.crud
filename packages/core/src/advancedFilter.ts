@@ -28,7 +28,7 @@ export type AdvancedCombinator = "and" | "or";
  * （string→el-input / number→el-input-number / date→el-date-picker /
  *  boolean→true|false 下拉 / enum→带数据源的 el-select / array→无值控件，仅 is_null/is_not_null）
  */
-export type AdvancedFieldType = "string" | "number" | "date" | "boolean" | "enum" | "array";
+export type AdvancedFieldType = "string" | "number" | "date" | "boolean" | "enum" | "select" | "array";
 
 /**
  * 高级查询操作符：底层 Operator（来自 ys.knife.query.js）扩展相对日期及两个
@@ -153,6 +153,7 @@ export const FIELD_TYPE_OPERATORS: Record<AdvancedFieldType, AdvancedOperator[]>
     "is_not_null",
   ],
   boolean: [Operator.Equals, Operator.NotEquals, "is_null", "is_not_null"],
+  select: [Operator.Equals],
   enum: [
     Operator.Equals,
     Operator.NotEquals,
@@ -227,6 +228,7 @@ export function inferFieldType(
 
 /** 便捷重载：直接传 Column；是否 enum 由 column.enumOptionsSource 决定 */
 export function inferColumnFieldType(column: Column): AdvancedFieldType {
+  if (column.selectOptionsSource != null) return "select";
   return inferFieldType(column.dataTypeName, !!column.enumOptionsSource);
 }
 

@@ -140,3 +140,26 @@ const options: SelectFilterOption[] = [
 ```
 
 默认单选，清空时不产生条件。可用 `defaultValue` 指定从 0 开始的选项下标。设置 `multiple` 后，默认值为下标数组，多个条件默认以 OR 组合。可通过 `combineFilters` 接收选中下标并返回自定义条件。选项顺序变化时下标含义也会变化。
+
+### 高级查询的自定义选项
+
+在列配置中设置 `selectOptionsSource`，高级查询会显示下拉框。每项直接使用其 `filter`，因此可以组合多个字段。
+
+```ts
+const column: Column = {
+  propertyPath: "status",
+  displayName: "状态",
+  selectOptionsSource: [
+    { label: "待处理", filter: filter("status", Operator.Equals, con("pending")) },
+    {
+      label: "高优先级待处理",
+      filter: FilterInfo.createAnd(
+        filter("status", Operator.Equals, con("pending")),
+        filter("priority", Operator.Equals, con(1)),
+      ),
+    },
+  ],
+};
+```
+
+同时设置 `enumOptionsSource` 时，优先使用 `selectOptionsSource`。空数组也会启用自定义下拉。已保存的高级查询以选项下标记录选择，调整选项顺序可能改变已保存查询的含义。

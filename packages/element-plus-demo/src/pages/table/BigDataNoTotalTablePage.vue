@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref } from "vue";
+import { ref, shallowRef } from "vue";
 import { constActions, type RowActionsFunc, type TableApi } from "@ys-knife-crud/core";
 import { YsTable } from "@ys-knife-crud/element-plus";
 import { createExcelJsExportApiFunc } from "@ys-knife-crud/export-exceljs";
@@ -20,7 +20,7 @@ const rows = createBigRows();
 const dataFun = delayedPagedData(rows, 80, false);
 
 // ref 直接用 core 的输出契约 TableApi 类型化，不依赖组件 SFC 的 InstanceType
-const tableRef = ref<TableApi | null>(null);
+const tableRef = shallowRef<TableApi | null>(null);
 const { showSelection } = useSelectionViewer(tableRef);
 
 const { loadCustomConfigFun, saveCustomConfigFun } = useLocalCustomConfig(

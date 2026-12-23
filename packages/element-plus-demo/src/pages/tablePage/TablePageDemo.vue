@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref } from "vue";
+import { ref, shallowRef } from "vue";
 import {
   constData,
   getValueByPath,
@@ -23,7 +23,7 @@ defineEmits<{
 }>();
 
 /** YsTablePage 实例引用（暴露 table: TableApi / filterPanel: {filter, reset, mode}） */
-const pageRef = ref<{
+const pageRef = shallowRef<{
   table: TableApi | null;
   filterPanel: { filter: { toString(): string; isEmpty(): boolean }; mode: { value: "simple" | "advanced" }; reset: () => void } | null;
 } | null>(null);

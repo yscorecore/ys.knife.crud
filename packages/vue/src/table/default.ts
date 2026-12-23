@@ -1,4 +1,4 @@
-import { computed, ref } from "vue";
+import { computed, ref, shallowRef } from "vue";
 import type {
   DefaultProps,
   Meta,
@@ -22,7 +22,7 @@ import type {
  */
 export function useDefault(props: DefaultProps) {
   /** 列元数据（metaFun 返回值；挂载前为 null） */
-  const meta = ref<Meta | null>(null);
+  const meta = shallowRef<Meta | null>(null);
 
   /** 当前页数据（dataFun 返回值；挂载前为 null） */
   const paged = ref<PagedList<unknown> | null>(null);

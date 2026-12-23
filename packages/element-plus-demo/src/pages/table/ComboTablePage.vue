@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref } from "vue";
+import { ref, shallowRef } from "vue";
 import { constData, type TableApi } from "@ys-knife-crud/core";
 import { YsTable } from "@ys-knife-crud/element-plus";
 import DemoPageLayout from "../shared/DemoPageLayout.vue";
@@ -13,7 +13,7 @@ defineEmits<{
 
 const dataFun = constData(manyRows);
 
-const tableRef = ref<TableApi | null>(null);
+const tableRef = shallowRef<TableApi | null>(null);
 const { showSelection } = useSelectionViewer(tableRef);
 
 // 配置独立持久化（与自定义列 demo 互不覆盖）

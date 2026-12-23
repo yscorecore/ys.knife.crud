@@ -149,6 +149,7 @@ function valueFormatOf(propertyPath: string): string {
           </el-select>
 
           <el-select
+            v-if="ctx.api.fieldTypeOf(asLeaf(child).propertyPath) !== 'select'"
             :model-value="asLeaf(child).op"
             class="yk-adv-group__op"
             placeholder="操作符"
@@ -164,10 +165,11 @@ function valueFormatOf(propertyPath: string): string {
           </el-select>
 
           <YsAdvancedValueEditor
-            v-if="!isNullOperator(asLeaf(child).op)"
+            v-if="ctx.api.fieldTypeOf(asLeaf(child).propertyPath) === 'select' || !isNullOperator(asLeaf(child).op)"
             :field-type="ctx.api.fieldTypeOf(asLeaf(child).propertyPath)"
             :op="asLeaf(child).op"
-            :options="ctx.optionsMap.value[asLeaf(child).propertyPath] ?? []"
+            :options="ctx.api.fieldTypeOf(asLeaf(child).propertyPath) === 'enum' ? ctx.optionsMap.value[asLeaf(child).propertyPath] ?? [] : []"
+            :select-options="ctx.columns.find(c => c.propertyPath === asLeaf(child).propertyPath)?.selectOptionsSource ?? []"
             :options-loading="
               ctx.loadingMap.value[asLeaf(child).propertyPath] === true
             "

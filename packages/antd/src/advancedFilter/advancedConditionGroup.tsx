@@ -97,7 +97,7 @@ export function YsAdvancedConditionGroup(props: AdvancedConditionGroupProps) {
                 onChange={(v: string) => ctx.api.changeField(leaf.id, v)}
               />
 
-              <Select
+              {ctx.api.fieldTypeOf(leaf.propertyPath) !== "select" && <Select
                 className="yk-adv-group__op"
                 value={leaf.op}
                 options={ctx.api.operatorsOf(leaf.propertyPath).map((op) => ({
@@ -108,9 +108,9 @@ export function YsAdvancedConditionGroup(props: AdvancedConditionGroupProps) {
                 showSearch
                 optionFilterProp="label"
                 onChange={(v: string) => ctx.api.changeOperator(leaf.id, v as AdvancedOperator)}
-              />
+              />}
 
-              {!isNullOperator(leaf.op) && (
+              {(ctx.api.fieldTypeOf(leaf.propertyPath) === "select" || !isNullOperator(leaf.op)) && (
                 <YsAdvancedValueEditor
                   className={[
                     "yk-adv-group__value",
@@ -121,7 +121,8 @@ export function YsAdvancedConditionGroup(props: AdvancedConditionGroupProps) {
                   fieldType={ctx.api.fieldTypeOf(leaf.propertyPath)}
                   op={leaf.op}
                   value={leaf.value}
-                  options={ctx.optionsMap[leaf.propertyPath] ?? []}
+                  options={ctx.api.fieldTypeOf(leaf.propertyPath) === "enum" ? ctx.optionsMap[leaf.propertyPath] ?? [] : []}
+                  selectOptions={ctx.columns.find(c => c.propertyPath === leaf.propertyPath)?.selectOptionsSource}
                   optionsLoading={ctx.loadingMap[leaf.propertyPath] === true}
                   valueFormat={valueFormatOf(leaf.propertyPath)}
                   onChange={(v) => ctx.updateValue(leaf.id, v)}

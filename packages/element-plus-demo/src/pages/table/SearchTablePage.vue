@@ -6,7 +6,7 @@
  * 导出 Excel（选中/当前页/所有）。本期数据不联动——筛选条件不重新查询表格，
  * 仅观察搜索区与列表区上下排列、以及表格全功能的整体视觉效果。
  */
-import { computed, ref } from "vue";
+import { computed, ref, shallowRef } from "vue";
 import { ElMessage } from "element-plus";
 import {
   constActions,
@@ -39,7 +39,7 @@ defineEmits<{
 // 表格数据：固定 25 行，不与搜索面板联动（仅展示样式）
 const dataFun = constData(manyRows);
 
-const tableRef = ref<TableApi | null>(null);
+const tableRef = shallowRef<TableApi | null>(null);
 const { showSelection } = useSelectionViewer(tableRef);
 
 // 视图模式由外部 radio 受控驱动（v-model:view-mode）

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref } from "vue";
+import { ref, shallowRef } from "vue";
 import {
   type Column,
   type EnumOption,
@@ -130,7 +130,7 @@ const advancedColumns: Column[] = [
 /** 25 行数据 + pageSize=10 → 3 页，可演示跨页勾选与「导出所有」 */
 const dataFun = constData(manyRows);
 
-const tableRef = ref<TableApi | null>(null);
+const tableRef = shallowRef<TableApi | null>(null);
 
 /** 列设置持久化（独立 localStorage key，与其它演示页互不覆盖） */
 const { loadCustomConfigFun, saveCustomConfigFun } = useLocalCustomConfig(

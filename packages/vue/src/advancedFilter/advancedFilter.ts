@@ -226,9 +226,13 @@ export function useAdvancedFilter(props: AdvancedFilterProps) {
   /** 判断单行 leaf 是否已填有效值；未填的不参与聚合 */
   function isConditionEmpty(row: AdvancedCondition): boolean {
     // 为空 / 不为空不需要值，视为已填
-    if (isNullOperator(row.op)) return false;
     const type = fieldTypeOf(row.propertyPath);
     const v = row.value;
+    if (type === "select") {
+      const options = props.columns.find(c => c.propertyPath === row.propertyPath)?.selectOptionsSource;
+      return typeof v !== "number" || !Number.isInteger(v) || !options?.[v];
+    }
+    if (isNullOperator(row.op)) return false;
     if (isRelativeDateOperator(row.op)) return type !== "date" || !isRelativeDateValue(v);
 
     if (isRangeOperator(row.op)) {
@@ -263,6 +267,10 @@ export function useAdvancedFilter(props: AdvancedFilterProps) {
 
   /** 把单行 leaf 编辑态模型构造成 FilterInfo；未填值返回 null */
   function buildConditionFilter(row: AdvancedCondition, now: Date): FilterInfoType | null {
+    if (fieldTypeOf(row.propertyPath) === "select") {
+      if (typeof row.value !== "number" || !Number.isInteger(row.value)) return null;
+      return props.columns.find(c => c.propertyPath === row.propertyPath)?.selectOptionsSource?.[row.value]?.filter ?? null;
+    }
     if (isRelativeDateOperator(row.op)) {
       if (fieldTypeOf(row.propertyPath) !== "date") return null;
       return buildRelativeDateFilter(row.propertyPath, row.value, now, row.op === "not_in_relative_date") as unknown as FilterInfoType | null;
