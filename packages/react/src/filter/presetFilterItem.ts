@@ -1,5 +1,5 @@
 import { useCallback, useMemo, useState } from "react";
-import { FilterInfo } from "@ys-knife-crud/core";
+import type { FilterInfo } from "@ys-knife-crud/core";
 
 /**
  * 预设条件筛选逻辑：选项不是「字段 + 字典值」，而是
