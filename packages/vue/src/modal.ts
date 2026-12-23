@@ -77,8 +77,14 @@ export interface ModalOptions<
     P extends Record<string, unknown> = Record<string, unknown>,
     C extends Component = Component,
 > {
-    /** 弹窗标题，默认 "" */
+    /** 弹窗标题（纯字符串），默认 "" */
     title?: string;
+    /**
+     * 标题栏自定义内容，渲染在标题文字之后、右上角「最大化 / 关闭」按钮之前，
+     * 用于在标题栏内附加自定义内容（状态标签、操作图标等）；不传则不渲染。
+     * 支持 VNode（h(...) 的结果）、组件或纯文本。
+     */
+    titleBar?: unknown;
     /** 弹窗宽度（透传 el-dialog width），默认 "500px" */
     width?: string | number;
     /**

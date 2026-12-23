@@ -95,6 +95,12 @@ function ensureModalStyles(): void {
         // EP 关闭图标在其 48px 热区中视觉中心偏上 2px（受其 line-height 影响），
         // 补偿使两个图标的视觉中心完全水平对齐
         ".ys-modal-header__maximize svg{display:block;margin-top:-2px}",
+        // 标题栏自定义内容（titleBar）：与标题文字、最大化按钮同处一行垂直居中。
+        // 右侧留白避开 absolute 定位的 ✕（48px 热区）与最大化按钮（52~100px）。
+        ".ys-modal-header__title-row{display:flex;align-items:center;gap:8px;min-width:0;padding-right:32px}",
+        ".ys-modal-header__title-row--maximizable{padding-right:84px}",
+        ".ys-modal-header__title-row>.el-dialog__title{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}",
+        ".ys-modal-header__title-bar{display:flex;align-items:center;gap:8px;min-width:0}",
     ].join("");
     document.head.appendChild(style);
 }
@@ -144,6 +150,7 @@ export function openModal<
 >(options: ModalOptions<P, C>): ModalHandle {
     const {
         title = "",
+        titleBar,
         width = "500px",
         height,
         component,
@@ -158,8 +165,8 @@ export function openModal<
         appContext,
     } = options;
 
-    // maximizable 或设置了 height 时都需要注入全局样式（幂等，可提前调用）
-    if (maximizable || height != null) ensureModalStyles();
+    // maximizable / titleBar / 设置了 height 时都需要注入全局样式（幂等，可提前调用）
+    if (maximizable || titleBar != null || height != null) ensureModalStyles();
 
     // 把 height 归一化为带单位的字符串，作为 CSS 变量传给 .el-dialog
     const heightValue =
@@ -210,6 +217,28 @@ export function openModal<
                 if (maximizable) maximized.value = !maximized.value;
             };
 
+            /** 最大化 / 还原按钮（absolute 定位，位置由全局样式控制） */
+            const renderMaximizeButton = () =>
+                h(
+                    "button",
+                    {
+                        type: "button",
+                        class: "ys-modal-header__maximize",
+                        title: maximized.value ? "还原" : "最大化",
+                        "aria-label": maximized.value ? "还原" : "最大化",
+                        onClick: toggleMaximize,
+                    },
+                    maximized.value ? renderRestoreIcon() : renderMaximizeIcon(),
+                );
+
+            /** titleBar 支持 VNode / 组件 / 纯文本，统一归一化为可渲染节点 */
+            const renderTitleBar = (): VNode | string | number | null => {
+                if (titleBar == null) return null;
+                if (isVNode(titleBar)) return titleBar;
+                if (typeof titleBar === "string" || typeof titleBar === "number") return titleBar;
+                return h(titleBar as Component);
+            };
+
             /** 主动关闭（动作内 handle.close() / 内容组件 emit close / 外部 handle.close） */
             const close = () => {
                 visible.value = false;
@@ -249,7 +278,8 @@ export function openModal<
                             // 我们自己改 visible 不会回流到这里
                             if (!v) cancelClose();
                         },
-                        title: maximizable ? undefined : title,
+                        // 接管 header（maximizable / titleBar）时不再交给 el-dialog 渲染默认标题
+                        title: maximizable || titleBar != null ? undefined : title,
                         width,
                         // 最大化时贴顶（配合样式中 --el-dialog-margin-top:0）
                         top: maximized.value ? "0vh" : undefined,
@@ -280,21 +310,32 @@ export function openModal<
                         // 标题结构一致，避免 block 包裹改变标题的行盒/换行行为；
                         // 按钮 absolute 脱离文档流，以 .el-dialog 为包含块定位。
                         // EP 的 ✕ 关闭按钮渲染在插槽内容之外，自动保留且定位不受影响。
-                        header: maximizable
-                            ? () => [
-                                  h("span", { class: "el-dialog__title" }, title),
-                                  h(
-                                      "button",
+                        // 传入 titleBar 时必须用 flex 行承载「标题文字 + titleBar（+ 最大化按钮）」，
+                        // 保证三者在同一行垂直居中；顺序固定为标题、titleBar、最大化按钮、✕。
+                        header: maximizable || titleBar != null
+                            ? () => {
+                                  if (titleBar == null) {
+                                      return [
+                                          h("span", { class: "el-dialog__title" }, title),
+                                          renderMaximizeButton(),
+                                      ];
+                                  }
+                                  return h(
+                                      "div",
                                       {
-                                          type: "button",
-                                          class: "ys-modal-header__maximize",
-                                          title: maximized.value ? "还原" : "最大化",
-                                          "aria-label": maximized.value ? "还原" : "最大化",
-                                          onClick: toggleMaximize,
+                                          class: maximizable
+                                              ? "ys-modal-header__title-row ys-modal-header__title-row--maximizable"
+                                              : "ys-modal-header__title-row",
                                       },
-                                      maximized.value ? renderRestoreIcon() : renderMaximizeIcon(),
-                                  ),
-                              ]
+                                      [
+                                          h("span", { class: "el-dialog__title" }, title),
+                                          h("span", { class: "ys-modal-header__title-bar" }, [
+                                              renderTitleBar(),
+                                          ]),
+                                          maximizable ? renderMaximizeButton() : null,
+                                      ],
+                                  );
+                              }
                             : undefined,
                         default: () =>
                             h(component, {

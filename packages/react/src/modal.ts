@@ -43,8 +43,13 @@ export interface ModalAction {
 
 /** openModal 选项 */
 export interface ModalOptions {
-  /** 弹窗标题，默认 "" */
+  /** 弹窗标题（纯字符串），默认 "" */
   title?: string;
+  /**
+   * 标题栏自定义内容，渲染在标题文字之后、右上角「最大化 / 关闭」按钮之前，
+   * 用于在标题栏内附加自定义内容（状态标签、操作图标等）；不传则不渲染。
+   */
+  titleBar?: ReactNode;
   /** 弹窗宽度（透传 antd Modal width），默认 "500px" */
   width?: string | number;
   /** 弹窗固定高度；设置后内容区超出时在弹窗内纵向滚动 */

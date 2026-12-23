@@ -13,6 +13,14 @@
   white-space: nowrap;
 }
 
+/* 标题栏自定义内容：紧跟在标题文字之后、右侧按钮之前 */
+.yk-modal__title-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
 .yk-modal__maximize {
   flex: none;
   margin-left: auto;

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { h } from "vue";
 import {
   openModal,
   openDialog,
@@ -8,7 +9,7 @@ import {
   openInputNumberDialog,
   type ModalAction,
 } from "@ys-knife-crud/element-plus";
-import { ElMessage } from "element-plus";
+import { ElButton, ElMessage, ElTag } from "element-plus";
 import DemoPageLayout from "../shared/DemoPageLayout.vue";
 import UserEditForm from "./UserEditForm.vue";
 import SelfFooterForm from "./SelfFooterForm.vue";
@@ -131,6 +132,26 @@ function openMaximizedByDefault(): void {
     props: { initialName: "Eve", initialEmail: "eve@example.com" },
     maximizable: true,
     defaultMaximized: true,
+    actions: userEditActions(),
+  });
+}
+
+/** titleBar 演示：title 保持纯字符串，自定义内容渲染在标题文字之后、右侧按钮之前 */
+function openWithTitleBar(): void {
+  openModal({
+    title: "订单详情（titleBar 自定义标题栏）",
+    width: "520px",
+    titleBar: h("span", { style: "display:inline-flex;align-items:center;gap:8px" }, [
+      h(ElTag, { type: "success", effect: "dark" }, () => "已支付"),
+      h(
+        ElButton,
+        { link: true, type: "primary", onClick: () => ElMessage.info("titleBar 内按钮可点击") },
+        () => "查看日志",
+      ),
+    ]),
+    component: UserEditForm,
+    props: { initialName: "Grace", initialEmail: "grace@example.com" },
+    maximizable: true,
     actions: userEditActions(),
   });
 }
@@ -264,6 +285,9 @@ function openInputNumber(): void {
       </el-button>
       <el-button type="primary" plain @click="openInputNumber">
         ⑫ openInputNumberDialog（数字输入 + 校验）
+      </el-button>
+      <el-button type="success" plain @click="openWithTitleBar">
+        ⑬ titleBar（标题栏自定义内容 + 最大化）
       </el-button>
       <el-alert
         class="demo-modal-tip"

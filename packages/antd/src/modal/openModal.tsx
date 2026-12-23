@@ -50,6 +50,8 @@ interface ModalHostHandle {
 
 interface ModalHostProps {
   title: string;
+  /** 标题栏自定义内容：渲染在标题文字与右侧按钮之间 */
+  titleBar?: ReactNode;
   width: string | number;
   heightValue?: string;
   component: ComponentType<Record<string, unknown>>;
@@ -110,6 +112,7 @@ const YsModalHost = forwardRef<ModalHostHandle, ModalHostProps>(
   function YsModalHost(props, ref) {
     const {
       title,
+      titleBar,
       width,
       heightValue,
       component,
@@ -165,19 +168,24 @@ const YsModalHost = forwardRef<ModalHostHandle, ModalHostProps>(
       isMaximized: () => maximized,
     }), [maximizable, maximized]);
 
-    const titleNode = maximizable ? (
+    // 标题仍保持纯字符串渲染；只有需要最大化按钮或自定义标题栏内容时，
+    // 才用 flex 行承载「标题文字 + titleBar + 最大化按钮」，三者顺序固定。
+    const titleNode = maximizable || titleBar != null ? (
       <div className="yk-modal__title-row">
         <span className="yk-modal__title-text">{title}</span>
-        <Button
-          type="text"
-          size="small"
-          className="yk-modal__maximize"
-          title={maximized ? "还原" : "最大化"}
-          aria-label={maximized ? "还原" : "最大化"}
-          onClick={toggleMaximize}
-        >
-          {maximized ? <RestoreIcon /> : <MaximizeIcon />}
-        </Button>
+        {titleBar != null ? <div className="yk-modal__title-bar">{titleBar}</div> : null}
+        {maximizable ? (
+          <Button
+            type="text"
+            size="small"
+            className="yk-modal__maximize"
+            title={maximized ? "还原" : "最大化"}
+            aria-label={maximized ? "还原" : "最大化"}
+            onClick={toggleMaximize}
+          >
+            {maximized ? <RestoreIcon /> : <MaximizeIcon />}
+          </Button>
+        ) : null}
       </div>
     ) : (
       title
@@ -265,6 +273,7 @@ function normalizeHeight(height: string | number | undefined): string | undefine
 export function openModal(options: ModalOptions): ModalHandle {
   const {
     title = "",
+    titleBar,
     width = "500px",
     height,
     component,
@@ -307,6 +316,7 @@ export function openModal(options: ModalOptions): ModalHandle {
     <YsModalHost
       ref={hostRef}
       title={title}
+      titleBar={titleBar}
       width={width}
       heightValue={normalizeHeight(height)}
       component={component}

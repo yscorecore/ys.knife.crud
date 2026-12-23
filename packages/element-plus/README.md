@@ -439,6 +439,7 @@ defineExpose({
 | `component` | `Component` | — **required** | The component rendered as the dialog body. |
 | `props` | `P` | — | Props forwarded to `component`. An `onClose` listener is always injected in addition. Vue 3 treats `onXxx` entries as event listeners, so a body `emit("saved", row)` is received via `props: { onSaved: (row) => … }`. |
 | `title` | `string` | `""` | Dialog title (passed to `el-dialog`). |
+| `titleBar` | `VNode \| Component \| string \| number` | — | Custom title-bar content rendered right after the title text and before the header buttons (maximize / ✕) — e.g. a status tag or an inline action. `title` itself always stays a plain string. |
 | `width` | `string \| number` | `"500px"` | Dialog width. |
 | `height` | `string \| number` | — | Fixed dialog height. When omitted the dialog grows with its content (default). When set, the dialog has a fixed height and the body scrolls internally when content overflows — the dialog will not be stretched by its content. Numbers are treated as pixels; strings may carry any unit (`"600px"`, `"70vh"`). |
 | `actions` | `ModalAction[]` | — | Footer action buttons (取消 / 确定, …) rendered from data, same shape conventions as core's `TableAction`. Passing a **non-empty array renders the footer**; omitting it (or `[]`) renders **no footer** — the body then owns its buttons. While an action's `execute` promise is pending, that button shows a loading spinner, the other buttons are disabled and ✕ is hidden. See [Footer actions](#footer-actions-modalaction). |

@@ -1,6 +1,6 @@
 import { forwardRef, useImperativeHandle, useState } from "react";
 import type { ComponentType, ReactNode } from "react";
-import { Button, Input, message } from "antd";
+import { Button, Input, Tag, message } from "antd";
 import { openDialog, openModal } from "@ys-knife-crud/antd";
 import {
   openConfirmDialog,
@@ -110,6 +110,31 @@ function openWithActions(): void {
     props: { initialName: "Alice", initialEmail: "alice@example.com" },
     actions: buildActions(),
     onCancel: () => message.info("已取消"),
+  });
+}
+
+/** titleBar 演示：title 保持纯字符串，自定义内容渲染在标题文字之后、右侧按钮之前 */
+function openWithTitleBar(): void {
+  openModal({
+    title: "订单详情（titleBar 自定义标题栏）",
+    width: 520,
+    titleBar: (
+      <>
+        <Tag color="success">已支付</Tag>
+        <Button
+          type="link"
+          size="small"
+          style={{ paddingLeft: 0 }}
+          onClick={() => message.info("titleBar 内按钮可点击")}
+        >
+          查看日志
+        </Button>
+      </>
+    ),
+    component: userFormComponent,
+    props: { initialName: "Grace", initialEmail: "grace@example.com" },
+    maximizable: true,
+    actions: buildActions(),
   });
 }
 
@@ -241,6 +266,9 @@ export function ModalPage({ onBack }: PageProps) {
         </Button>
         <Button type="dashed" onClick={openInputNumber}>
           ⑥ openInputNumberDialog（数字输入 + 校验）
+        </Button>
+        <Button type="dashed" onClick={openWithTitleBar}>
+          ⑦ titleBar（标题栏自定义内容）
         </Button>
       </div>
     </PageShell>
