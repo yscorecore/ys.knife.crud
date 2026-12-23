@@ -493,11 +493,14 @@ export const YsTable = forwardRef<TableApi, YsTableProps>(function YsTable(props
    * 位置做视口边界收敛，避免菜单溢出屏幕。
    */
   function onCardContextMenu(event: ReactMouseEvent<HTMLDivElement>, row: RowRecord): void {
-    if (actions.length === 0) return;
+    // 该行没有任何可见行操作（action.show 过滤后为空）：不拦截，保留浏览器原生右键菜单，
+    // 避免弹出一个没有菜单项的空菜单。
+    const rowActions = visibleActions(actions, row);
+    if (rowActions.length === 0) return;
     event.preventDefault();
     const menuWidth = 176;
     const itemHeight = 34;
-    const menuHeight = visibleActions(actions, row).length * itemHeight + 8;
+    const menuHeight = rowActions.length * itemHeight + 8;
     setCardMenu({
       x: Math.min(event.clientX, window.innerWidth - menuWidth - 8),
       y: Math.min(event.clientY, window.innerHeight - menuHeight - 8),

@@ -516,12 +516,14 @@ const cardMenuActions = computed<Action<unknown>[]>(() =>
  * 位置做视口边界收敛，避免菜单溢出屏幕。
  */
 function onCardContextMenu(event: MouseEvent, row: Record<string, unknown>): void {
-  // 无行操作时不拦截，保留浏览器原生右键菜单
-  if (actions.value.length === 0) return;
+  // 该行没有任何可见行操作（action.show 过滤后为空）：不拦截，保留浏览器原生右键菜单，
+  // 避免弹出一个没有菜单项的空菜单。
+  const itemCount = cardMenuItemsCount(row);
+  if (itemCount === 0) return;
   event.preventDefault();
   const menuWidth = 176;
   const itemHeight = 34;
-  const menuHeight = cardMenuItemsCount(row) * itemHeight + 8;
+  const menuHeight = itemCount * itemHeight + 8;
   cardMenu.value = {
     x: Math.min(event.clientX, window.innerWidth - menuWidth - 8),
     y: Math.min(event.clientY, window.innerHeight - menuHeight - 8),
