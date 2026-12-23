@@ -37,3 +37,9 @@ export interface FilterPanelApi {
     readonly filter: FilterInfo;
     reset(): void;
 }
+
+/** 下拉筛选选项，选中后直接使用对应的查询条件。 */
+export interface SelectFilterOption {
+    readonly label: string;
+    readonly filter: FilterInfo;
+}

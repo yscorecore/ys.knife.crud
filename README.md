@@ -106,3 +106,37 @@ ys.knife.crud/
 ## License
 
 MIT.
+
+## 自定义下拉筛选
+
+Element Plus 和 Ant Design 均提供 `YsSelectFilterItem`。每个选项包含显示名称和完整的 `FilterInfo`，可以使用不同字段、运算符或组合条件。
+
+```ts
+import { filter, con, Operator, FilterInfo } from "@ys-knife-crud/core";
+import type { SelectFilterOption } from "@ys-knife-crud/core";
+
+const options: SelectFilterOption[] = [
+  { label: "待处理", filter: filter("status", Operator.Equals, con("pending")) },
+  {
+    label: "高优先级待处理",
+    filter: FilterInfo.createAnd(
+      filter("status", Operator.Equals, con("pending")),
+      filter("priority", Operator.Equals, con(1)),
+    ),
+  },
+];
+```
+
+在筛选面板内使用 Vue 组件
+
+```vue
+<YsSelectFilterItem label="快捷筛选" :options="options" />
+```
+
+在 React 中从 `@ys-knife-crud/antd` 导入同名组件
+
+```tsx
+<YsSelectFilterItem label="快捷筛选" options={options} />
+```
+
+默认单选，清空时不产生条件。可用 `defaultValue` 指定从 0 开始的选项下标。设置 `multiple` 后，默认值为下标数组，多个条件默认以 OR 组合。可通过 `combineFilters` 接收选中下标并返回自定义条件。选项顺序变化时下标含义也会变化。

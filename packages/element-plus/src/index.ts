@@ -11,6 +11,7 @@ import YsTextFilterItem from "./filter/textFilterItem.vue";
 import YsMultiTextFilterItem from "./filter/multiTextFilterItem.vue";
 import YsDateFilterItem from "./filter/dateFilterItem.vue";
 import YsDateRangeFilterItem from "./filter/dateRangeFilterItem.vue";
+import YsSelectFilterItem from "./filter/selectFilterItem.vue";
 import YsEnumFilterItem from "./filter/enumFilterItem.vue";
 import YsBoolFilterItem from "./filter/boolFilterItem.vue";
 import YsPresetFilterItem from "./filter/presetFilterItem.vue";
@@ -44,6 +45,7 @@ export {
   YsMultiTextFilterItem,
   YsDateFilterItem,
   YsDateRangeFilterItem,
+  YsSelectFilterItem,
   YsEnumFilterItem,
   YsBoolFilterItem,
   YsPresetFilterItem,
@@ -93,6 +95,8 @@ export type YsTextFilterItemProps = InstanceType<typeof YsTextFilterItem>["$prop
 export type YsMultiTextFilterItemProps = InstanceType<typeof YsMultiTextFilterItem>["$props"];
 export type YsDateFilterItemProps = InstanceType<typeof YsDateFilterItem>["$props"];
 export type YsDateRangeFilterItemProps = InstanceType<typeof YsDateRangeFilterItem>["$props"];
+export type YsSelectFilterItemProps = InstanceType<typeof YsSelectFilterItem>["$props"];
+export type { SelectFilterOption } from "@ys-knife-crud/core";
 export type YsEnumFilterItemProps = InstanceType<typeof YsEnumFilterItem>["$props"];
 export type YsBoolFilterItemProps = InstanceType<typeof YsBoolFilterItem>["$props"];
 export type YsPresetFilterItemProps = InstanceType<typeof YsPresetFilterItem>["$props"];
@@ -131,6 +135,7 @@ const YsCrudElementPlus: Plugin = {
     app.component("YsMultiTextFilterItem", YsMultiTextFilterItem);
     app.component("YsDateFilterItem", YsDateFilterItem);
     app.component("YsDateRangeFilterItem", YsDateRangeFilterItem);
+    app.component("YsSelectFilterItem", YsSelectFilterItem);
     app.component("YsEnumFilterItem", YsEnumFilterItem);
     app.component("YsBoolFilterItem", YsBoolFilterItem);
     app.component("YsPresetFilterItem", YsPresetFilterItem);

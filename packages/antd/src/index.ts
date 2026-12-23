@@ -19,6 +19,7 @@ import { YsTextFilterItem } from "./filter/textFilterItem";
 import { YsMultiTextFilterItem } from "./filter/multiTextFilterItem";
 import { YsDateFilterItem } from "./filter/dateFilterItem";
 import { YsDateRangeFilterItem } from "./filter/dateRangeFilterItem";
+import { YsSelectFilterItem } from "./filter/selectFilterItem";
 import { YsEnumFilterItem } from "./filter/enumFilterItem";
 import { YsPresetFilterItem } from "./filter/presetFilterItem";
 import { YsBoolFilterItem } from "./filter/boolFilterItem";
@@ -48,6 +49,7 @@ export {
   YsMultiTextFilterItem,
   YsDateFilterItem,
   YsDateRangeFilterItem,
+  YsSelectFilterItem,
   YsEnumFilterItem,
   YsPresetFilterItem,
   YsBoolFilterItem,
@@ -85,6 +87,8 @@ export type { TextFilterItemProps } from "./filter/textFilterItem";
 export type { MultiTextFilterItemProps } from "./filter/multiTextFilterItem";
 export type { DateFilterItemProps } from "./filter/dateFilterItem";
 export type { DateRangeFilterItemProps } from "./filter/dateRangeFilterItem";
+export type { SelectFilterItemProps } from "./filter/selectFilterItem";
+export type { SelectFilterOption } from "@ys-knife-crud/core";
 export type { EnumFilterItemProps } from "./filter/enumFilterItem";
 export type { PresetFilterItemProps } from "./filter/presetFilterItem";
 // 预设条件选项类型（文字 + FilterInfo），与 react 包一致
