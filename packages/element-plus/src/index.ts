@@ -27,6 +27,7 @@ import { openModal, setDefaultModalAppContext } from "./modal/openModal";
 import { openDialog } from "./modal/openDialog";
 import { openConfirmDialog, openConfirmDeleteDialog } from "./modal/openConfirmDialog";
 import { openInputTextDialog, openInputNumberDialog } from "./modal/openInputDialog";
+import { openChooseSingleDialog } from "./modal/openChooseSingleDialog";
 
 export {
   YsTable,
@@ -60,11 +61,13 @@ export {
   openConfirmDeleteDialog,
   openInputTextDialog,
   openInputNumberDialog,
+  openChooseSingleDialog,
 };
 
 export type { ModalOptions, ModalHandle, ModalAction, DialogOptions } from "@ys-knife-crud/vue";
 export type { ConfirmDialogOptions, ConfirmDeleteDialogOptions } from "./modal/openConfirmDialog";
 export type { InputTextDialogOptions, InputNumberDialogOptions } from "./modal/openInputDialog";
+export type { ChooseSingleDialogOptions } from "./modal/openChooseSingleDialog";
 
 // 枚举 FilterItem 的选项数组:EnumOption[],同步传入。
 // 类型与工厂函数(EnumOption/EnumOptionsSource/fromOptions/.../createEnumLabelMap/enumLabel)

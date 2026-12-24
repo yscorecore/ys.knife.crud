@@ -7,6 +7,7 @@ import {
   openConfirmDeleteDialog,
   openInputTextDialog,
   openInputNumberDialog,
+  openChooseSingleDialog,
   type ModalAction,
 } from "@ys-knife-crud/element-plus";
 import { ElButton, ElMessage, ElTag } from "element-plus";
@@ -241,6 +242,19 @@ function openInputNumber(): void {
     },
   });
 }
+
+/** 单选对话框：点击某项即选中并关闭；itemRender 返回字符串时走默认样式 */
+function openChooseSingle(): void {
+  openChooseSingleDialog({
+    title: "选择导出范围",
+    items: ["导出选中数据", "导出当前页数据", "导出所有数据"],
+    value: "导出当前页数据",
+    itemRender: (item) => item,
+    onSelect: (scope) => {
+      ElMessage.success(`已选择：${scope}`);
+    },
+  });
+}
 </script>
 
 <template>
@@ -288,6 +302,9 @@ function openInputNumber(): void {
       </el-button>
       <el-button type="success" plain @click="openWithTitleBar">
         ⑬ titleBar（标题栏自定义内容 + 最大化）
+      </el-button>
+      <el-button type="primary" plain @click="openChooseSingle">
+        ⑭ openChooseSingleDialog（数组单选）
       </el-button>
       <el-alert
         class="demo-modal-tip"

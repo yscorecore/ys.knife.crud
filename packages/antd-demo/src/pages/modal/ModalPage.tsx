@@ -7,6 +7,7 @@ import {
   openConfirmDeleteDialog,
   openInputNumberDialog,
   openInputTextDialog,
+  openChooseSingleDialog,
 } from "@ys-knife-crud/antd";
 import type { ModalAction } from "@ys-knife-crud/antd";
 
@@ -218,6 +219,19 @@ function openInputNumber(): void {
   });
 }
 
+/** 单选对话框：点击按钮即选中并关闭；itemRender 返回字符串时使用默认按钮样式 */
+function openChooseSingle(): void {
+  openChooseSingleDialog({
+    title: "选择导出范围",
+    items: ["导出选中数据", "导出当前页数据", "导出所有数据"],
+    value: "导出当前页数据",
+    itemRender: (item) => item,
+    onSelect: (scope) => {
+      message.success(`已选择：${scope}`);
+    },
+  });
+}
+
 function PageShell(props: {
   title: string;
   hint: string;
@@ -269,6 +283,9 @@ export function ModalPage({ onBack }: PageProps) {
         </Button>
         <Button type="dashed" onClick={openWithTitleBar}>
           ⑦ titleBar（标题栏自定义内容）
+        </Button>
+        <Button type="dashed" onClick={openChooseSingle}>
+          ⑧ openChooseSingleDialog（数组单选）
         </Button>
       </div>
     </PageShell>

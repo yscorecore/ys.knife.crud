@@ -1,0 +1,24 @@
+/* 单选弹窗：候选列表纵向排列，每项一个整行按钮 */
+.yk-choose-single {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: min(60vh, 420px);
+  overflow: auto;
+}
+
+.yk-choose-single__item {
+  width: 100%;
+  height: auto;
+  min-height: 32px;
+  padding: 5px 12px;
+  justify-content: flex-start;
+  white-space: normal;
+  text-align: left;
+}
+
+.yk-choose-single__empty {
+  padding: 24px 0;
+  text-align: center;
+  color: rgba(0, 0, 0, 0.45);
+}
